@@ -1,7 +1,7 @@
 // Recording + speech-to-text adapter.
 //
 // By default everything stays on the device. The one exception is the optional speech check:
-// when the local server has been given a speech-service key (see server.mjs and README), a
+// when the local server has been given a speech-service key (see tools/serve.mjs and README), a
 // finished recording is sent to that server, which passes it to Azure Speech and returns the
 // words that were heard. The learner is told so next to the mic. Typed replies are never sent.
 //

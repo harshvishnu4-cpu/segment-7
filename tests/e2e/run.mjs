@@ -1,5 +1,5 @@
 // Browser tests for all seven stages. Drives the installed Google Chrome through playwright-core.
-// Start the server first:  PORT=8717 node server.mjs     Then:  node tests/e2e/run.mjs
+// Start the server first:  PORT=8717 node tools/serve.mjs     Then:  node tests/e2e/run.mjs
 // Most flows use ?fast=1 (audio and waits are skipped) and the typed rehearsal input, so that
 // every path can be walked quickly. Real audio, pause, the fake microphone and a blocked
 // microphone are covered by their own scenarios further down.

@@ -21,12 +21,12 @@ Node 18 or newer is the only requirement.
 
 ```bash
 cd "segment 7 "        # the folder name ends with a space, so keep the quotes
-node server.mjs         # or: npm start
+node tools/serve.mjs         # or: npm start
 ```
 
 Open <http://localhost:8080>. Use the server rather than opening `index.html` as a file: the
 microphone only works on `localhost` or HTTPS, and browsers block module loading from `file:`.
-To use another port: `PORT=9000 node server.mjs`.
+To use another port: `PORT=9000 node tools/serve.mjs`.
 
 The first page is the learning path: seven round stops, one per stage. Choose a stop to see its
 card, then press Start (or Resume, or Practise again). The same page has the ten word cards
@@ -44,7 +44,7 @@ link appears beside the reset link; otherwise there is nothing else there.
 ```bash
 npm test                          # 44 unit tests (text checks, state machines, the speech check, the server and the hosted functions)
 
-PORT=8717 node server.mjs &       # the browser tests expect the app on port 8717
+PORT=8717 node tools/serve.mjs &       # the browser tests expect the app on port 8717
 npm install                       # once: installs playwright-core (drives your installed Chrome)
 npm run test:e2e                  # 24 browser scenarios; screenshots go to tests/e2e/screenshots
                                   # (Chrome runs with --mute-audio: clips play, the speakers stay silent)
@@ -128,12 +128,18 @@ and it reverses the specification's rule that no recording leaves the device (se
 under "Source inconsistencies").
 
 **Turning it on.** Copy `.env.example` to `.env`, put an Azure Speech key and its region in
-it, and start the server with `node server.mjs`. The first line the server prints says whether
+it, and start the server with `node tools/serve.mjs`. The first line the server prints says whether
 the check is on. Remove the key, or open the page with `?speech=local` or `?speech=record`,
-to work without it. On plain static hosting, with neither `server.mjs` nor the hosted
+to work without it. On plain static hosting, with neither `tools/serve.mjs` nor the hosted
 functions below, the app finds no speech check and works as before.
 
-**On Vercel.** Vercel serves the files of this folder but does not run `server.mjs`, and the
+**On Vercel.** The local server must not be a file called `server.*` in the project root.
+Vercel treats such a file as the whole application and sends every request to it, and the
+site then shows only "Loading…" because its scripts, styles and assets are never served. That
+is why the server is `tools/serve.mjs`, and why [vercel.json](vercel.json) sets the framework
+to none (a plain static site with functions).
+
+Vercel serves the files of this folder but does not run `tools/serve.mjs`, and the
 `.env` file is not in the repository (it must not be: it holds the key). So the speech check
 has its own two small functions there, [api/speech-status.js](api/speech-status.js) and
 [api/speech-check.js](api/speech-check.js), which use the same code as the local server
@@ -181,7 +187,7 @@ angry voice passes. The list of rude words is short and lives in `js/core/delive
 **If the service does not answer** (no network, wrong key, over 25 seconds), the learner is
 told so and types what was said, as in "Record, then type". Silence is handled as before.
 
-**The key.** It is read by `server.mjs` from `.env` (or from the environment) and is used
+**The key.** It is read by `tools/serve.mjs` from `.env` (or from the environment) and is used
 only in requests to Azure. It is never sent to the browser, never printed, and the server
 does not serve files whose names start with a dot. `.env` is listed in `.gitignore`. The
 status route answers only `{"cloud":true}` or `{"cloud":false}`.
@@ -239,8 +245,8 @@ corner, which needed `?dev=1`; that switch no longer exists.
 
 ```
 index.html, css/styles.css     page and all styles (shell, design tokens, every component)
-server.mjs                     small static server (127.0.0.1 only), and the optional speech check
-lib/speech-check.mjs           the speech check itself, shared by server.mjs and the hosted functions
+tools/serve.mjs                small static server (127.0.0.1 only), and the optional speech check
+lib/speech-check.mjs           the speech check itself, shared by tools/serve.mjs and the hosted functions
 api/                           the same two routes for Vercel (speech-status, speech-check)
 .env.example                   where the speech-service key goes (copy to .env)
 js/app.js                      learning path, routing, stage shell: top bar, frame, dots, timer, pause, lapse

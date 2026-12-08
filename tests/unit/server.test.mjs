@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const SERVER = fileURLToPath(new URL('../../server.mjs', import.meta.url));
+const SERVER = fileURLToPath(new URL('../../tools/serve.mjs', import.meta.url));
 import { encodeWav } from '../../js/core/wav.js';
 import { allow, limits, resetLimits, isAppWav } from '../../lib/speech-check.mjs';
 const wav = () => Buffer.from(encodeWav(new Float32Array(1600), 16000)); // 0.1 s, the format the app sends
@@ -99,7 +99,7 @@ test('speech check: silence, a service that is down, and requests that are refus
   assert.equal(seen.length, 0, 'nothing was passed on for refused requests');
 });
 
-// ---------- the hosted functions (api/*.js, used on Vercel instead of server.mjs) ----------
+// ---------- the hosted functions (api/*.js, used on Vercel instead of tools/serve.mjs) ----------
 const withEnv = async (env, fn) => {
   const names = ['AZURE_SPEECH_KEY', 'AZURE_SPEECH_REGION', 'AZURE_SPEECH_LANG', 'AZURE_SPEECH_ENDPOINT'];
   const before = Object.fromEntries(names.map((n) => [n, process.env[n]]));

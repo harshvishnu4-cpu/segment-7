@@ -3,21 +3,25 @@
 // microphone needs). Requests are not logged.
 //
 // Optional speech check. If an Azure Speech key is configured (in the environment or in a .env
-// file beside this script: AZURE_SPEECH_KEY, AZURE_SPEECH_REGION), the app can send a learner's
+// file in the project folder: AZURE_SPEECH_KEY, AZURE_SPEECH_REGION), the app can send a learner's
 // recording to POST /api/speech-check. This server passes it to Azure Speech and returns the
 // words that were heard and how clearly each one was said. The key stays on this machine: it
 // is never sent to the browser, and files whose names start with a dot are never served.
 // The recording and the result are not written to disk and not logged. Without a key there are
 // no outbound connections at all and the app works as before (everything on the device).
 // On Vercel this file does not run: api/speech-status.js and api/speech-check.js do the same job there.
+//
+// Why it lives in tools/ and is not called server.mjs: Vercel treats a file named server.* in the
+// project root as the whole application and sends every request to it, so the site's own files
+// (js/, css/, assets/) were never served there. Do not move it back to the root under that name.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { speechSettings, sameOrigin, checkRecording, allow, limits, MAX_AUDIO } from './lib/speech-check.mjs';
+import { speechSettings, sameOrigin, checkRecording, allow, limits, MAX_AUDIO } from '../lib/speech-check.mjs';
 
-const ROOT = fileURLToPath(new URL('.', import.meta.url));
+const ROOT = fileURLToPath(new URL('..', import.meta.url)); // the project folder (this file is in tools/)
 const PORT = Number(process.env.PORT ?? process.argv[2] ?? 8080); // 0: any free port (the tests)
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8' };
 

@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Interactive HTML learning module, Segment 7 (stages 7.1-7.7). Static site; the local server has one optional route for the speech check.",
   "scripts": {
-    "start": "node server.mjs",
+    "start": "node tools/serve.mjs",
     "test": "node --test tests/unit/*.test.mjs",
     "test:e2e": "node tests/e2e/run.mjs",
     "build:images": "bash tools/build-images.sh",
