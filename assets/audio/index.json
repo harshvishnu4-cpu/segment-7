@@ -1,0 +1,552 @@
+{
+ "common.or": {
+  "file": "common.or.mp3",
+  "duration": 1.112,
+  "voice": "Tara"
+ },
+ "common.orShort": {
+  "file": "common.orShort.mp3",
+  "duration": 0.438,
+  "voice": "Tara"
+ },
+ "s71.n.intro": {
+  "file": "s71.n.intro.mp3",
+  "duration": 10.198,
+  "voice": "Tara"
+ },
+ "s71.ananya.1": {
+  "file": "s71.ananya.1.mp3",
+  "duration": 2.512,
+  "voice": "Tara"
+ },
+ "s71.meera.fast": {
+  "file": "s71.meera.fast.mp3",
+  "duration": 4.768,
+  "voice": "Lekha"
+ },
+ "s71.ananya.2": {
+  "file": "s71.ananya.2.mp3",
+  "duration": 2.344,
+  "voice": "Tara"
+ },
+ "s71.meera.slow": {
+  "file": "s71.meera.slow.mp3",
+  "duration": 5.447,
+  "voice": "Lekha"
+ },
+ "s71.ananya.3": {
+  "file": "s71.ananya.3.mp3",
+  "duration": 3.517,
+  "voice": "Tara"
+ },
+ "s71.meera.right": {
+  "file": "s71.meera.right.mp3",
+  "duration": 5.183,
+  "voice": "Lekha"
+ },
+ "s71.ananya.4": {
+  "file": "s71.ananya.4.mp3",
+  "duration": 2.622,
+  "voice": "Tara"
+ },
+ "s71.meera.come": {
+  "file": "s71.meera.come.mp3",
+  "duration": 2.276,
+  "voice": "Lekha"
+ },
+ "s71.alt.1": {
+  "file": "s71.alt.1.mp3",
+  "duration": 1.806,
+  "voice": "Tara"
+ },
+ "s71.alt.2": {
+  "file": "s71.alt.2.mp3",
+  "duration": 2.45,
+  "voice": "Tara"
+ },
+ "s71.alt.3": {
+  "file": "s71.alt.3.mp3",
+  "duration": 4.603,
+  "voice": "Tara"
+ },
+ "s71.n.teach": {
+  "file": "s71.n.teach.mp3",
+  "duration": 23.965,
+  "voice": "Tara"
+ },
+ "s71.n.end": {
+  "file": "s71.n.end.mp3",
+  "duration": 10.056,
+  "voice": "Tara"
+ },
+ "s72.n.intro": {
+  "file": "s72.n.intro.mp3",
+  "duration": 12.694,
+  "voice": "Tara"
+ },
+ "s72.a.fast": {
+  "file": "s72.a.fast.mp3",
+  "duration": 5.295,
+  "voice": "Lekha"
+ },
+ "s72.a.m1": {
+  "file": "s72.a.m1.mp3",
+  "duration": 2.374,
+  "voice": "Tara"
+ },
+ "s72.a.m2": {
+  "file": "s72.a.m2.mp3",
+  "duration": 2.565,
+  "voice": "Tara"
+ },
+ "s72.a.slow": {
+  "file": "s72.a.slow.mp3",
+  "duration": 5.873,
+  "voice": "Lekha"
+ },
+ "s72.n.card": {
+  "file": "s72.n.card.mp3",
+  "duration": 17.634,
+  "voice": "Tara"
+ },
+ "s72.b.fast": {
+  "file": "s72.b.fast.mp3",
+  "duration": 5.005,
+  "voice": "Rishi"
+ },
+ "s72.b.m1": {
+  "file": "s72.b.m1.mp3",
+  "duration": 2.015,
+  "voice": "Tara"
+ },
+ "s72.b.m2": {
+  "file": "s72.b.m2.mp3",
+  "duration": 2.459,
+  "voice": "Tara"
+ },
+ "s72.b.slow": {
+  "file": "s72.b.slow.mp3",
+  "duration": 4.476,
+  "voice": "Rishi"
+ },
+ "s72.c.fast": {
+  "file": "s72.c.fast.mp3",
+  "duration": 2.865,
+  "voice": "Tara"
+ },
+ "s72.c.m1": {
+  "file": "s72.c.m1.mp3",
+  "duration": 1.412,
+  "voice": "Tara"
+ },
+ "s72.c.m2": {
+  "file": "s72.c.m2.mp3",
+  "duration": 2.262,
+  "voice": "Tara"
+ },
+ "s72.c.slow": {
+  "file": "s72.c.slow.mp3",
+  "duration": 4.365,
+  "voice": "Tara"
+ },
+ "s72.d.fast": {
+  "file": "s72.d.fast.mp3",
+  "duration": 2.558,
+  "voice": "Aman"
+ },
+ "s72.d.m1": {
+  "file": "s72.d.m1.mp3",
+  "duration": 1.979,
+  "voice": "Tara"
+ },
+ "s72.d.m2": {
+  "file": "s72.d.m2.mp3",
+  "duration": 2.086,
+  "voice": "Tara"
+ },
+ "s72.d.slow": {
+  "file": "s72.d.slow.mp3",
+  "duration": 3.955,
+  "voice": "Aman"
+ },
+ "s72.n.end": {
+  "file": "s72.n.end.mp3",
+  "duration": 7.934,
+  "voice": "Tara"
+ },
+ "s73.n.intro": {
+  "file": "s73.n.intro.mp3",
+  "duration": 15.433,
+  "voice": "Tara"
+ },
+ "s73.a.1": {
+  "file": "s73.a.1.mp3",
+  "duration": 7.408,
+  "voice": "Lekha"
+ },
+ "s73.a.g1.m1": {
+  "file": "s73.a.g1.m1.mp3",
+  "duration": 3.002,
+  "voice": "Tara"
+ },
+ "s73.a.g1.m2": {
+  "file": "s73.a.g1.m2.mp3",
+  "duration": 2.608,
+  "voice": "Tara"
+ },
+ "s73.a.2": {
+  "file": "s73.a.2.mp3",
+  "duration": 2.331,
+  "voice": "Lekha"
+ },
+ "s73.a.g2.m1": {
+  "file": "s73.a.g2.m1.mp3",
+  "duration": 2.346,
+  "voice": "Tara"
+ },
+ "s73.a.g2.m2": {
+  "file": "s73.a.g2.m2.mp3",
+  "duration": 2.825,
+  "voice": "Tara"
+ },
+ "s73.a.3": {
+  "file": "s73.a.3.mp3",
+  "duration": 3.472,
+  "voice": "Lekha"
+ },
+ "s73.n.card": {
+  "file": "s73.n.card.mp3",
+  "duration": 18.837,
+  "voice": "Tara"
+ },
+ "s73.b.1": {
+  "file": "s73.b.1.mp3",
+  "duration": 3.046,
+  "voice": "Rishi"
+ },
+ "s73.b.g1.m1": {
+  "file": "s73.b.g1.m1.mp3",
+  "duration": 2.374,
+  "voice": "Tara"
+ },
+ "s73.b.g1.m2": {
+  "file": "s73.b.g1.m2.mp3",
+  "duration": 2.164,
+  "voice": "Tara"
+ },
+ "s73.b.2": {
+  "file": "s73.b.2.mp3",
+  "duration": 5.962,
+  "voice": "Rishi"
+ },
+ "s73.b.g2.m1": {
+  "file": "s73.b.g2.m1.mp3",
+  "duration": 4.086,
+  "voice": "Tara"
+ },
+ "s73.b.g2.m2": {
+  "file": "s73.b.g2.m2.mp3",
+  "duration": 4.827,
+  "voice": "Tara"
+ },
+ "s73.b.3": {
+  "file": "s73.b.3.mp3",
+  "duration": 1.674,
+  "voice": "Rishi"
+ },
+ "s73.c.1": {
+  "file": "s73.c.1.mp3",
+  "duration": 5.305,
+  "voice": "Lekha"
+ },
+ "s73.c.g1.m1": {
+  "file": "s73.c.g1.m1.mp3",
+  "duration": 1.82,
+  "voice": "Tara"
+ },
+ "s73.c.g1.m2": {
+  "file": "s73.c.g1.m2.mp3",
+  "duration": 1.695,
+  "voice": "Tara"
+ },
+ "s73.c.2": {
+  "file": "s73.c.2.mp3",
+  "duration": 2.818,
+  "voice": "Lekha"
+ },
+ "s73.c.g2.m1": {
+  "file": "s73.c.g2.m1.mp3",
+  "duration": 3.308,
+  "voice": "Tara"
+ },
+ "s73.c.g2.m2": {
+  "file": "s73.c.g2.m2.mp3",
+  "duration": 3.835,
+  "voice": "Tara"
+ },
+ "s73.c.3": {
+  "file": "s73.c.3.mp3",
+  "duration": 2.133,
+  "voice": "Lekha"
+ },
+ "s73.n.end": {
+  "file": "s73.n.end.mp3",
+  "duration": 11.955,
+  "voice": "Tara"
+ },
+ "s74.n.intro": {
+  "file": "s74.n.intro.mp3",
+  "duration": 10.694,
+  "voice": "Tara"
+ },
+ "s74.n.teach": {
+  "file": "s74.n.teach.mp3",
+  "duration": 15.781,
+  "voice": "Tara"
+ },
+ "s74.sent.1": {
+  "file": "s74.sent.1.mp3",
+  "duration": 3.883,
+  "voice": "Tara"
+ },
+ "s74.sent.2": {
+  "file": "s74.sent.2.mp3",
+  "duration": 2.88,
+  "voice": "Tara"
+ },
+ "s74.sent.3": {
+  "file": "s74.sent.3.mp3",
+  "duration": 3.904,
+  "voice": "Tara"
+ },
+ "s74.sent.4": {
+  "file": "s74.sent.4.mp3",
+  "duration": 3.776,
+  "voice": "Tara"
+ },
+ "s74.sent.5": {
+  "file": "s74.sent.5.mp3",
+  "duration": 3.904,
+  "voice": "Tara"
+ },
+ "s74.word.excuse-me": {
+  "file": "s74.word.excuse-me.mp3",
+  "duration": 1.11,
+  "voice": "Tara"
+ },
+ "s74.word.repeat": {
+  "file": "s74.word.repeat.mp3",
+  "duration": 0.709,
+  "voice": "Tara"
+ },
+ "s74.word.slowly": {
+  "file": "s74.word.slowly.mp3",
+  "duration": 0.735,
+  "voice": "Tara"
+ },
+ "s74.word.corridor": {
+  "file": "s74.word.corridor.mp3",
+  "duration": 0.582,
+  "voice": "Tara"
+ },
+ "s74.word.queue": {
+  "file": "s74.word.queue.mp3",
+  "duration": 0.518,
+  "voice": "Tara"
+ },
+ "s74.word.landmark": {
+  "file": "s74.word.landmark.mp3",
+  "duration": 0.969,
+  "voice": "Tara"
+ },
+ "s74.word.just-past": {
+  "file": "s74.word.just-past.mp3",
+  "duration": 1.05,
+  "voice": "Tara"
+ },
+ "s74.word.behind": {
+  "file": "s74.word.behind.mp3",
+  "duration": 0.743,
+  "voice": "Tara"
+ },
+ "s74.word.in-front-of": {
+  "file": "s74.word.in-front-of.mp3",
+  "duration": 0.88,
+  "voice": "Tara"
+ },
+ "s74.word.across-from": {
+  "file": "s74.word.across-from.mp3",
+  "duration": 0.976,
+  "voice": "Tara"
+ },
+ "s75.n.intro": {
+  "file": "s75.n.intro.mp3",
+  "duration": 22.358,
+  "voice": "Tara"
+ },
+ "s75.a.dp1": {
+  "file": "s75.a.dp1.mp3",
+  "duration": 4.418,
+  "voice": "Aman"
+ },
+ "s75.a.dp2": {
+  "file": "s75.a.dp2.mp3",
+  "duration": 2.54,
+  "voice": "Aman"
+ },
+ "s75.a.right": {
+  "file": "s75.a.right.mp3",
+  "duration": 5.824,
+  "voice": "Aman"
+ },
+ "s75.a.wrong.across": {
+  "file": "s75.a.wrong.across.mp3",
+  "duration": 4.207,
+  "voice": "Aman"
+ },
+ "s75.a.wrong.behind": {
+  "file": "s75.a.wrong.behind.mp3",
+  "duration": 4.002,
+  "voice": "Aman"
+ },
+ "s75.n.teach": {
+  "file": "s75.n.teach.mp3",
+  "duration": 24.045,
+  "voice": "Tara"
+ },
+ "s75.b.shop1": {
+  "file": "s75.b.shop1.mp3",
+  "duration": 0.756,
+  "voice": "Tara"
+ },
+ "s75.b.shop2": {
+  "file": "s75.b.shop2.mp3",
+  "duration": 3.299,
+  "voice": "Tara"
+ },
+ "s75.b.m1": {
+  "file": "s75.b.m1.mp3",
+  "duration": 5.134,
+  "voice": "Tara"
+ },
+ "s75.b.m2": {
+  "file": "s75.b.m2.mp3",
+  "duration": 6.872,
+  "voice": "Tara"
+ },
+ "s75.c.auto1": {
+  "file": "s75.c.auto1.mp3",
+  "duration": 1.654,
+  "voice": "Rishi"
+ },
+ "s75.c.auto2": {
+  "file": "s75.c.auto2.mp3",
+  "duration": 3.066,
+  "voice": "Rishi"
+ },
+ "s75.c.m1": {
+  "file": "s75.c.m1.mp3",
+  "duration": 5.376,
+  "voice": "Tara"
+ },
+ "s75.c.m2": {
+  "file": "s75.c.m2.mp3",
+  "duration": 6.048,
+  "voice": "Tara"
+ },
+ "s75.n.end": {
+  "file": "s75.n.end.mp3",
+  "duration": 7.123,
+  "voice": "Tara"
+ },
+ "s76.n.intro": {
+  "file": "s76.n.intro.mp3",
+  "duration": 18.466,
+  "voice": "Tara"
+ },
+ "s76.sana.call": {
+  "file": "s76.sana.call.mp3",
+  "duration": 13.293,
+  "voice": "Tara"
+ },
+ "s76.n.teach": {
+  "file": "s76.n.teach.mp3",
+  "duration": 17.358,
+  "voice": "Tara"
+ },
+ "s76.sana.q1": {
+  "file": "s76.sana.q1.mp3",
+  "duration": 2.301,
+  "voice": "Tara"
+ },
+ "s76.sana.q2": {
+  "file": "s76.sana.q2.mp3",
+  "duration": 1.808,
+  "voice": "Tara"
+ },
+ "s76.sana.q3": {
+  "file": "s76.sana.q3.mp3",
+  "duration": 1.324,
+  "voice": "Tara"
+ },
+ "s76.m1a": {
+  "file": "s76.m1a.mp3",
+  "duration": 1.178,
+  "voice": "Tara"
+ },
+ "s76.m1b": {
+  "file": "s76.m1b.mp3",
+  "duration": 3.087,
+  "voice": "Tara"
+ },
+ "s76.m2a": {
+  "file": "s76.m2a.mp3",
+  "duration": 4.059,
+  "voice": "Tara"
+ },
+ "s76.m2b": {
+  "file": "s76.m2b.mp3",
+  "duration": 1.291,
+  "voice": "Tara"
+ },
+ "s76.m3a": {
+  "file": "s76.m3a.mp3",
+  "duration": 0.199,
+  "voice": "Tara"
+ },
+ "s76.m3b": {
+  "file": "s76.m3b.mp3",
+  "duration": 2.944,
+  "voice": "Tara"
+ },
+ "s76.sana.end": {
+  "file": "s76.sana.end.mp3",
+  "duration": 4.378,
+  "voice": "Tara"
+ },
+ "s76.n.end": {
+  "file": "s76.n.end.mp3",
+  "duration": 3.654,
+  "voice": "Tara"
+ },
+ "s77.n.intro": {
+  "file": "s77.n.intro.mp3",
+  "duration": 11.823,
+  "voice": "Tara"
+ },
+ "s77.n.end": {
+  "file": "s77.n.end.mp3",
+  "duration": 2.976,
+  "voice": "Tara"
+ },
+ "sfx.ring": {
+  "file": "sfx.ring.mp3",
+  "duration": 2.4,
+  "voice": "synthesised tone"
+ },
+ "sfx.connect": {
+  "file": "sfx.connect.mp3",
+  "duration": 0.18,
+  "voice": "synthesised tone"
+ }
+}

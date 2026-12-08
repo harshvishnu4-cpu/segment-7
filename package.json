@@ -1,0 +1,22 @@
+{
+  "name": "segment-7-asking-a-stranger-for-help",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive HTML learning module, Segment 7 (stages 7.1-7.7). Static site; the local server has one optional route for the speech check.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "build:images": "bash tools/build-images.sh",
+    "build:audio": "node tools/build-audio.mjs",
+    "build:manifest": "node tools/build-manifest.mjs",
+    "build:contact-sheet": "node tools/build-contact-sheet.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1"
+  }
+}
