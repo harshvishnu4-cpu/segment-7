@@ -14,7 +14,7 @@
 //  - If on-device recognition is unavailable, the learner gets a clearly labelled local typed
 //    rehearsal instead. It is not presented as speech recognition.
 //  - Microphone tracks are stopped as soon as a capture ends, on pause and on navigation.
-//  - Without the speech check this module sends nothing. With it, only POST api/speech/check
+//  - Without the speech check this module sends nothing. With it, only POST api/speech-check
 //    (the recording, as WAV) on this app's own server. The key is never in the browser.
 import { CONFIG } from '../config.js';
 import { toWav16k } from './wav.js';
@@ -59,7 +59,7 @@ export class Speech {
     // Has the local server been given a speech-service key? (A request to this app's own server.)
     this.caps.cloud = false;
     try {
-      const r = await fetch('api/speech', { cache: 'no-store' });
+      const r = await fetch('api/speech-status', { cache: 'no-store' });
       this.caps.cloud = r.ok && (await r.json()).cloud === true;
     } catch { /* static hosting or offline: no speech check */ }
     return this.caps;
@@ -102,7 +102,7 @@ export class Speech {
     try {
       const wav = await toWav16k(blob);
       if (signal?.aborted) return { status: 'aborted' };
-      const r = await fetch('api/speech/check', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav, signal: stop.signal, cache: 'no-store' });
+      const r = await fetch('api/speech-check', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav, signal: stop.signal, cache: 'no-store' });
       if (!r.ok) return { status: 'error' };
       const out = await r.json();
       return out.status === 'heard' && out.text ? { status: 'heard', text: out.text, words: out.words || [] } : out.status === 'silent' ? { status: 'silent' } : { status: 'error' };

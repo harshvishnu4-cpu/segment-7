@@ -4,22 +4,24 @@
 //
 // Optional speech check. If an Azure Speech key is configured (in the environment or in a .env
 // file beside this script: AZURE_SPEECH_KEY, AZURE_SPEECH_REGION), the app can send a learner's
-// recording to POST /api/speech/check. This server passes it to Azure Speech and returns the
+// recording to POST /api/speech-check. This server passes it to Azure Speech and returns the
 // words that were heard and how clearly each one was said. The key stays on this machine: it
 // is never sent to the browser, and files whose names start with a dot are never served.
 // The recording and the result are not written to disk and not logged. Without a key there are
 // no outbound connections at all and the app works as before (everything on the device).
+// On Vercel this file does not run: api/speech-status.js and api/speech-check.js do the same job there.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { speechSettings, sameOrigin, checkRecording, allow, limits, MAX_AUDIO } from './lib/speech-check.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const PORT = Number(process.env.PORT ?? process.argv[2] ?? 8080); // 0: any free port (the tests)
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8' };
 
-// ---------- optional speech check ----------
+// ---------- optional speech check (the checking itself is in lib/speech-check.mjs) ----------
 /** Settings: the environment wins (also when set to nothing), then the .env file. */
 function settings() {
   const file = {};
@@ -29,26 +31,12 @@ function settings() {
       if (m) file[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
     }
   } catch { /* no .env file */ }
-  const get = (name, fallback = '') => (name in process.env ? process.env[name] : file[name] ?? fallback);
-  const region = get('AZURE_SPEECH_REGION');
-  return {
-    key: get('AZURE_SPEECH_KEY'), region, lang: get('AZURE_SPEECH_LANG', 'en-IN'),
-    // only the tests set this, to point at a stand-in service on this machine
-    endpoint: get('AZURE_SPEECH_ENDPOINT') || (region ? `https://${region}.stt.speech.microsoft.com` : ''),
-  };
+  const names = ['AZURE_SPEECH_KEY', 'AZURE_SPEECH_REGION', 'AZURE_SPEECH_LANG', 'AZURE_SPEECH_ENDPOINT'];
+  return speechSettings(Object.fromEntries(names.map((n) => [n, n in process.env ? process.env[n] : file[n]])));
 }
 const SPEECH = settings();
-const CLOUD = !!(SPEECH.key && SPEECH.endpoint);
-const MAX_AUDIO = 1_500_000; // 16 kHz mono 16-bit: about 45 seconds
-const json = (res, code, body) => res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
-
-/** Only this app's own pages may use the speech check (not another site open in the same browser). */
-function sameOrigin(req) {
-  const site = req.headers['sec-fetch-site'];
-  if (site) return site === 'same-origin';
-  const origin = req.headers.origin;
-  try { return !!origin && new URL(origin).host === req.headers.host; } catch { return false; }
-}
+const CLOUD = SPEECH.on;
+const json = (res, code, body) => res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }).end(JSON.stringify(body));
 
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
@@ -60,42 +48,22 @@ function readBody(req, limit) {
   });
 }
 
-async function azure(wav, assess) {
-  const headers = { 'Ocp-Apim-Subscription-Key': SPEECH.key, 'Content-Type': 'audio/wav; codecs=audio/pcm; samplerate=16000', Accept: 'application/json' };
-  // No reference text: the learner's own words are assessed, word by word.
-  if (assess) headers['Pronunciation-Assessment'] = Buffer.from(JSON.stringify({ ReferenceText: '', GradingSystem: 'HundredMark', Granularity: 'Word' })).toString('base64');
-  const url = `${SPEECH.endpoint}/speech/recognition/conversation/cognitiveservices/v1?language=${encodeURIComponent(SPEECH.lang)}&format=detailed&profanity=masked`;
-  const r = await fetch(url, { method: 'POST', headers, body: wav, signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error('speech service answered ' + r.status);
-  return r.json();
-}
-
-/** One recording in, { status: 'heard'|'silent', text, words: [{ word, accuracy, error }] } out. */
 async function speechCheck(req, res) {
   if (!CLOUD) return json(res, 404, { status: 'off' });
-  if (!sameOrigin(req)) return json(res, 403, { status: 'error' });
+  if (!sameOrigin({ site: req.headers['sec-fetch-site'], origin: req.headers.origin, host: req.headers.host })) return json(res, 403, { status: 'error' });
+  if (!/^audio\/wav\b/i.test(req.headers['content-type'] || '')) return json(res, 415, { status: 'error' });
   let wav;
   try { wav = await readBody(req, MAX_AUDIO); } catch { return json(res, 413, { status: 'error' }); }
-  if (wav.length < 44 || wav.toString('latin1', 0, 4) !== 'RIFF') return json(res, 400, { status: 'error' });
-  try {
-    // Two requests side by side: the plain one gives the better transcript, the other the clarity of each word.
-    const [plain, assessed] = await Promise.all([azure(wav, false), azure(wav, true).catch(() => null)]);
-    const best = plain.NBest?.[0];
-    const text = (best?.Display || plain.DisplayText || '').trim();
-    if (plain.RecognitionStatus !== 'Success' || !text) return json(res, 200, { status: 'silent', text: '', words: [] });
-    const words = (assessed?.RecognitionStatus === 'Success' ? assessed.NBest?.[0]?.Words || [] : [])
-      .map((w) => ({ word: String(w.Word || ''), accuracy: typeof w.AccuracyScore === 'number' ? w.AccuracyScore : null, error: w.ErrorType || null }));
-    return json(res, 200, { status: 'heard', text, words });
-  } catch {
-    return json(res, 502, { status: 'error' }); // the app then asks the learner to type what was said
-  }
+  if (!allow(req.socket.remoteAddress || 'local', limits(process.env))) return json(res, 429, { status: 'error' });
+  const { code, body } = await checkRecording(SPEECH, wav);
+  return json(res, code, body);
 }
 
 createServer(async (req, res) => {
   try {
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (path === '/api/speech') return json(res, 200, { cloud: CLOUD });
-    if (path === '/api/speech/check') return req.method === 'POST' ? await speechCheck(req, res) : json(res, 405, { status: 'error' });
+    if (path === '/api/speech-status') return json(res, 200, { cloud: CLOUD });
+    if (path === '/api/speech-check') return req.method === 'POST' ? await speechCheck(req, res) : json(res, 405, { status: 'error' });
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
     if (path.split('/').some((part) => part.startsWith('.'))) throw new Error('hidden files are not served');
     if (path.endsWith('/')) path += 'index.html';

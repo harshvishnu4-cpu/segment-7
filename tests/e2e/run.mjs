@@ -935,7 +935,7 @@ await step('mobile 390×844: every stage stacks without horizontal overflow', as
 await step('privacy: every request goes to the local server; the only one that is not a GET is the recording, and only in the speech-check test', async () => {
   const origin = new URL(BASE).origin;
   const outside = allRequests.filter((r) => !r.url.startsWith(origin) && !r.url.startsWith('blob:') && !r.url.startsWith('data:'));
-  const posted = allRequests.filter((r) => r.method === 'POST' && r.url === origin + '/api/speech/check');
+  const posted = allRequests.filter((r) => r.method === 'POST' && r.url === origin + '/api/speech-check');
   const writes = allRequests.filter((r) => r.method !== 'GET' && !posted.includes(r));
   expect(posted.length === cloudPosts && cloudPosts === 3, `recordings posted: ${posted.length}, in the speech-check test: ${cloudPosts}`);
   expect(allRequests.length > 200, 'requests were recorded: ' + allRequests.length);

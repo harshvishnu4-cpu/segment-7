@@ -42,7 +42,7 @@ link appears beside the reset link; otherwise there is nothing else there.
 ## Tests
 
 ```bash
-npm test                          # 39 unit tests (text checks, state machines, the speech check and the server)
+npm test                          # 44 unit tests (text checks, state machines, the speech check, the server and the hosted functions)
 
 PORT=8717 node server.mjs &       # the browser tests expect the app on port 8717
 npm install                       # once: installs playwright-core (drives your installed Chrome)
@@ -56,7 +56,7 @@ Set `SEG7_URL` to test against another address.
 
 | Suite | Result |
 |---|---|
-| Unit: `tests/unit/*.test.mjs` | 39 passed, 0 failed |
+| Unit: `tests/unit/*.test.mjs` | 44 passed, 0 failed |
 | Browser: `tests/e2e/run.mjs` | 24 passed, 0 failed |
 
 The browser scenarios cover: the learning path (seven open stops, one card); 7.1 (three coached turns, teaching card, four uncoached
@@ -75,7 +75,7 @@ stage; and a check that every request goes to the local server and that the only
 not a GET is the recording posted in the speech-check scenario.
 
 The automated tests never call the real speech service, whatever key the server has: the
-browser tests answer `/api/speech` themselves, and the unit tests start the server against a
+browser tests answer `/api/speech-status` themselves, and the unit tests start the server against a
 stand-in service on the same machine. The real service was tried separately, by hand, on
 8 December 2026, with computer-generated voices as the microphone: a polite request, a rude
 sentence and silence each came back as expected in 7.1 and 7.2.
@@ -130,13 +130,29 @@ under "Source inconsistencies").
 **Turning it on.** Copy `.env.example` to `.env`, put an Azure Speech key and its region in
 it, and start the server with `node server.mjs`. The first line the server prints says whether
 the check is on. Remove the key, or open the page with `?speech=local` or `?speech=record`,
-to work without it. It needs `server.mjs`: on plain static hosting the app finds no speech
-check and works as before.
+to work without it. On plain static hosting, with neither `server.mjs` nor the hosted
+functions below, the app finds no speech check and works as before.
+
+**On Vercel.** Vercel serves the files of this folder but does not run `server.mjs`, and the
+`.env` file is not in the repository (it must not be: it holds the key). So the speech check
+has its own two small functions there, [api/speech-status.js](api/speech-status.js) and
+[api/speech-check.js](api/speech-check.js), which use the same code as the local server
+([lib/speech-check.mjs](lib/speech-check.mjs)). To switch it on:
+
+1. In the Vercel project, open Settings → Environment Variables and add `AZURE_SPEECH_KEY`
+   (the key), `AZURE_SPEECH_REGION` (`centralindia`) and, if wanted, `AZURE_SPEECH_LANG`
+   (`en-IN` is the default). Mark the key as sensitive.
+2. Redeploy. Environment variables only take effect on a new deployment.
+3. Open `https://<your-site>/api/speech-status`. It should answer `{"cloud":true}`.
+
+Without those variables the site still works; the learner types what was said. The hosted
+functions were tested here by calling them directly against a stand-in service. They were not
+run on Vercel itself from this machine, so step 3 is the check that they work there.
 
 **What happens to a recording.**
 
 1. The learner speaks. The browser records it and turns it into a WAV file (16 kHz, mono).
-2. The browser posts it to `/api/speech/check` on this app's own server.
+2. The browser posts it to `/api/speech-check` on this app's own server.
 3. The server sends it to Azure Speech (Central India region, language `en-IN`) twice, side
    by side: once for the words, once for how clearly each word was said.
 4. The words come back and are shown as "You said: …". The turn's usual checks run on them, so
@@ -168,8 +184,22 @@ told so and types what was said, as in "Record, then type". Silence is handled a
 **The key.** It is read by `server.mjs` from `.env` (or from the environment) and is used
 only in requests to Azure. It is never sent to the browser, never printed, and the server
 does not serve files whose names start with a dot. `.env` is listed in `.gitignore`. The
-check route only answers this app's own pages. Anyone who can open the app on this server can
-use up the key's quota, so do not put the server on the open internet as it is.
+status route answers only `{"cloud":true}` or `{"cloud":false}`.
+
+**Who can call the check.** There are no accounts, so the check route cannot be locked to
+known learners. What it refuses:
+
+- anything that is not a POST from this app's own pages (a request from another website, or
+  one without the browser's same-origin mark, gets 403);
+- anything that is not the app's own sound format (WAV, 16 kHz, mono, 16-bit) or is longer
+  than about 21 seconds;
+- more than 30 checks a minute from one address, or 240 a minute in all
+  (`SPEECH_MAX_PER_MINUTE`, `SPEECH_MAX_PER_MINUTE_ALL`). These counts are kept in memory, per
+  server instance, so they slow a misuser down; they are not a firm cap.
+
+Someone who deliberately copies the browser's headers can still call it within those limits.
+The firm protections are outside this code: a spending limit or the free tier on the Azure
+resource, and Vercel's deployment protection while the module is being tested.
 
 ## Development switches
 
@@ -210,6 +240,8 @@ corner, which needed `?dev=1`; that switch no longer exists.
 ```
 index.html, css/styles.css     page and all styles (shell, design tokens, every component)
 server.mjs                     small static server (127.0.0.1 only), and the optional speech check
+lib/speech-check.mjs           the speech check itself, shared by server.mjs and the hosted functions
+api/                           the same two routes for Vercel (speech-status, speech-check)
 .env.example                   where the speech-service key goes (copy to .env)
 js/app.js                      learning path, routing, stage shell: top bar, frame, dots, timer, pause, lapse
 js/ui/cover.js                 the launch cover between the learning path and a stage

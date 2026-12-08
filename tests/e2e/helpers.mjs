@@ -23,8 +23,8 @@ export async function launch({ mic = 'fake', headless = true } = {}) {
 export async function open(browser, path, { viewport = { width: 1440, height: 810 }, permissions, cloud = null, devMenu = false } = {}) {
   const context = await browser.newContext({ viewport, ...(permissions ? { permissions } : {}) });
   if (!devMenu) await context.route('**/dev-menu/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
-  await context.route('**/api/speech', (route) => route.fulfill({ json: { cloud: !!cloud } }));
-  await context.route('**/api/speech/check', (route) => (cloud ? cloud(route) : route.abort()));
+  await context.route('**/api/speech-status', (route) => route.fulfill({ json: { cloud: !!cloud } }));
+  await context.route('**/api/speech-check', (route) => (cloud ? cloud(route) : route.abort()));
   const page = await context.newPage();
   const errors = [], requests = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
