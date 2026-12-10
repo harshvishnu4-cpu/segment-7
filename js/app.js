@@ -9,6 +9,7 @@ import { store } from './core/store.js';
 import { loadManifest, getManifest, img } from './core/assets.js';
 import { h, clear, button, icon, once } from './core/dom.js';
 import { subtitleFor } from './content/clips.js';
+import { PATH } from './content/path.js';
 import { raiseCover, liftCover, coverIsUp } from './ui/cover.js';
 import { motionOff } from './core/motion.js';
 import s71 from './stages/s71.js';
@@ -252,10 +253,12 @@ class Runner {
 }
 
 // ---------- stages screen (the segment menu) ----------
-// Layout from DESIGN.md section 6: the list of stages on the left with a green line from the title
-// to the chosen stage and Swiftee sitting on its dot; the chosen stage's overview card on the right.
+// Left: the segment title, "Your 7 stages" and the list of stages on a grey line, with a green
+// line from the heading to the chosen stage and Swiftee sitting on its dot. Right: one large card
+// about the chosen stage (title, what happens in it, two counts, Start) with its picture in rings.
 // Every stage stays open (the specification asks for a menu of all seven stages): nothing is locked.
 let chosenStage = null;
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function menu() {
   app.dataset.view = 'menu';
@@ -267,25 +270,33 @@ function menu() {
   const stateOf = (i) => (prog[i].done ? 'done' : i === nextIdx ? 'next' : 'open');
 
   // --- left: the titles and the list of stages ---
+  const count = h('h2', { class: 'path-count' }, `Your ${STAGES.length} stages`);
   const head = h('header', { class: 'path-head' },
-    h('p', { class: 'path-segment' }, 'Segment 7 · Asking a Stranger for Help'),
-    h('h1', { class: 'path-title' }, `Your ${STAGES.length} stages`),
-    h('p', { class: 'path-lede' }, 'The room list told Ananya where Room 12 is, but not how to get there. Asking someone directly is the natural next step.'));
+    h('p', { class: 'path-segment' }, 'Segment 7'),
+    h('h1', { class: 'path-title' }, 'Asking a Stranger for Help'));
   const stops = STAGES.map((def, i) => {
-    const look = stateOf(i);
-    const stop = h('button', { type: 'button', class: `stop ${look}`, dataset: { stage: def.id }, 'aria-label': `Stage ${def.id}, ${def.title}${prog[i].done ? ', done' : look === 'next' ? ', up next' : ''}` },
-      h('span', { class: 'stop-no', 'aria-hidden': 'true' }, def.id),
+    const look = stateOf(i), info = PATH[def.id];
+    const stop = h('button', { type: 'button', class: `stop ${look}`, dataset: { stage: def.id }, 'aria-label': `Stage ${i + 1}, ${def.title}${prog[i].done ? ', done' : look === 'next' ? ', up next' : ''}` },
+      h('span', { class: 'stop-no', 'aria-hidden': 'true' }, String(i + 1)),
       h('span', { class: 'stop-dot', 'aria-hidden': 'true' }, prog[i].done ? icon('check') : null),
       h('span', { class: 'stop-text', 'aria-hidden': 'true' },
         h('span', { class: 'stop-name' }, def.title),
-        h('span', { class: 'stop-time' }, def.practice ? `Practice · ${def.time}` : def.time, look === 'next' ? h('span', { class: 'stop-next' }, ' · Up next') : null)));
-    stop.addEventListener('click', () => choose(i));
+        h('span', { class: 'stop-time' }, `${info.kind} · ${def.time}`, look === 'next' ? h('span', { class: 'stop-next' }, ' · Up next') : null)));
+    stop.addEventListener('click', () => {
+      choose(i);
+      // narrow windows: the card is under the list, so bring it into view
+      if (window.matchMedia('(max-width: 899px)').matches) card.scrollIntoView({ block: 'nearest', behavior: motionOff(flags) ? 'auto' : 'smooth' });
+    });
     return h('li', { class: 'stop-item', dataset: { look } }, stop);
   });
-  const line = h('span', { class: 'route-line', 'aria-hidden': 'true' });
+  const rail = h('span', { class: 'route-rail', 'aria-hidden': 'true' }); // the grey line through every dot
+  const hook = document.createElementNS(SVG_NS, 'svg');                   // the green line from the heading to the chosen dot
+  hook.setAttribute('class', 'route-hook'); hook.setAttribute('aria-hidden', 'true');
+  const hookPath = document.createElementNS(SVG_NS, 'path');
+  hook.append(hookPath);
   const bird = h('span', { class: 'swiftee', 'aria-hidden': 'true' }, img('swiftee.base', '', 'swiftee-sit'), img('swiftee.fly', '', 'swiftee-fly'));
   const route = h('ol', { class: 'route' }, stops);
-  const list = h('nav', { class: 'path-route', 'aria-label': 'Stages' }, line, route, bird);
+  const list = h('nav', { class: 'path-route', 'aria-label': 'Stages' }, count, rail, route, bird);
   route.addEventListener('keydown', (e) => { // arrow keys walk along the stops
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
     if (!step || !e.target.classList?.contains('stop')) return;
@@ -297,10 +308,10 @@ function menu() {
   // --- right: the overview card of the chosen stage ---
   const card = h('section', { class: 'path-card', 'aria-live': 'polite' });
   function renderCard() {
-    const def = STAGES[chosen], p = prog[chosen];
+    const def = STAGES[chosen], p = prog[chosen], info = PATH[def.id];
     const resume = !p.done && p.started && p.screen > 0;
-    const state = p.done ? 'Done' : chosen === nextIdx ? 'Up next' : resume ? 'Started' : null;
     const go = h('a', { class: 'btn primary path-start', href: `#/stage/${def.id}`, dataset: { stage: def.id } },
+      h('span', { class: 'start-disc', 'aria-hidden': 'true' }, icon('play')),
       h('span', { class: 'stage-status' }, p.done ? 'Practise again' : resume ? `Resume at screen ${p.screen + 1} of ${def.screens}` : 'Start'));
     go.addEventListener('click', async (e) => {
       if (flags.fast || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -309,20 +320,21 @@ function menu() {
       await raiseCover(go, `Stage ${def.id}`, def.title);
       location.hash = `#/stage/${def.id}`;
     });
+    const art = info.art.img ? img(info.art.img, '', 'card-img') : h('span', { class: 'card-tile' }, icon(info.art.icon));
     card.className = `path-card ${stateOf(chosen)}`;
     card.dataset.stage = def.id;
     card.replaceChildren(
-      h('div', { class: 'card-art', 'aria-hidden': 'true' }, h('span', { class: 'card-pic' }, img(def.thumb, ''))),
-      h('p', { class: 'card-labels' }, h('span', {}, `Stage ${def.id}`), state ? h('span', { class: 'card-state' }, state) : null),
-      h('h2', { class: 'card-name' }, def.title),
-      h('ul', { class: 'card-facts' },
-        h('li', {}, h('b', {}, String(def.screens)), h('span', {}, 'screens')),
-        h('li', {}, h('b', {}, `${Math.round(def.limitSec / 60)} min`), h('span', {}, 'time limit')),
-        h('li', {}, h('b', {}, def.time), h('span', {}, 'to finish'))),
-      h('div', { class: 'card-actions' }, go));
+      h('div', { class: 'card-main' },
+        h('h2', { class: 'card-name' }, def.title),
+        h('p', { class: 'card-about' }, info.about),
+        h('ul', { class: 'card-facts' },
+          h('li', {}, h('b', {}, String(info.count[0])), h('span', {}, info.count[1])),
+          h('li', {}, h('b', {}, `${Math.round(def.limitSec / 60)} min`), h('span', {}, 'time limit'))),
+        h('div', { class: 'card-actions' }, go)),
+      h('div', { class: 'card-art', 'aria-hidden': 'true' }, art));
   }
 
-  // --- this device: the local reset, and the install button where on-device recognition can be installed ---
+  // --- under the list: the word cards, the local reset, and the install button where on-device recognition can be installed ---
   const install = speech.caps.stt === 'downloadable' ? button('Install on-device recognition', 'btn link small') : null;
   install?.addEventListener('click', async () => { install.disabled = true; install.textContent = 'Installing…'; await speech.installLocalPack(); menu(); });
   const reset = button('Reset saved progress on this device', 'btn link small');
@@ -330,27 +342,38 @@ function menu() {
   const words = h('a', { class: 'words-link', href: '#/words' }, icon('book'), h('span', { class: 'words-title' }, 'Word cards'));
   const foot = h('div', { class: 'device-foot' }, words, reset, install);
 
-  /** The green line runs from the title down to the chosen stage's dot; Swiftee sits on that dot. */
+  /** The grey line runs through every dot; the green line hooks from the heading to the chosen dot, where Swiftee sits. */
   let birdAt = null;
   function place(fly) {
-    const dot = stops[chosen].querySelector('.stop-dot');
-    const box = list.getBoundingClientRect(), d = dot.getBoundingClientRect();
-    const x = d.left - box.left + d.width / 2, y = d.top - box.top + d.height / 2;
-    line.style.left = `${x}px`; line.style.height = `${y}px`;
-    const to = { x, y };
-    if (fly && birdAt && !motionOff(flags) && (birdAt.x !== x || birdAt.y !== y)) {
+    const box = list.getBoundingClientRect();
+    const centre = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2 }; };
+    const dots = stops.map((li) => centre(li.querySelector('.stop-dot')));
+    const first = dots[0], last = dots[dots.length - 1], at = dots[chosen];
+    rail.style.left = `${first.x}px`; rail.style.top = `${first.y}px`; rail.style.height = `${last.y - first.y}px`;
+    // the hook: from just left of "Your 7 stages", out to the left, down, and back in to the dot
+    const c = count.getBoundingClientRect();
+    const no = stops[0].querySelector('.stop-no').getBoundingClientRect();
+    const sx = c.left - box.left - 10, sy = c.top - box.top + c.height / 2, ex = at.x - 16;
+    // out to the left of the stage numbers, straight down, and back in to the dot, with round corners
+    // (it comes in to Swiftee above the stage number, so the number stays readable)
+    const lx = no.left - box.left - 12, ey = at.y - 18, r = Math.max(4, Math.min(24, (ey - sy) / 2));
+    hook.setAttribute('width', String(box.width)); hook.setAttribute('height', String(box.height));
+    const d = `M ${sx} ${sy} Q ${lx} ${sy} ${lx} ${sy + r} L ${lx} ${ey - r} Q ${lx} ${ey} ${ex} ${ey}`;
+    if (fly && !motionOff(flags)) hookPath.style.d = `path("${d}")`; else { hookPath.style.transition = 'none'; hookPath.style.d = `path("${d}")`; void hookPath.getBoundingClientRect(); hookPath.style.transition = ''; }
+    hookPath.setAttribute('d', d); // for browsers without the CSS d property
+    if (fly && birdAt && !motionOff(flags) && (birdAt.x !== at.x || birdAt.y !== at.y)) {
       bird.classList.add('flying');
       window.gsap.killTweensOf(bird);
       window.gsap.fromTo(bird, { '--bx': `${birdAt.x}px`, '--by': `${birdAt.y}px` }, {
-        '--bx': `${x}px`, '--by': `${y}px`, duration: 0.7, ease: 'power2.inOut',
+        '--bx': `${at.x}px`, '--by': `${at.y}px`, duration: 0.7, ease: 'power2.inOut',
         onComplete: () => bird.classList.remove('flying'),
       });
     } else {
       window.gsap?.killTweensOf(bird);
       bird.classList.remove('flying');
-      bird.style.setProperty('--bx', `${x}px`); bird.style.setProperty('--by', `${y}px`);
+      bird.style.setProperty('--bx', `${at.x}px`); bird.style.setProperty('--by', `${at.y}px`);
     }
-    birdAt = to;
+    birdAt = at;
   }
   function choose(i) {
     const moved = i !== chosen;
@@ -361,6 +384,7 @@ function menu() {
     place(moved);
   }
 
+  list.prepend(hook);
   const panel = h('main', { class: 'panel path-panel' }, h('div', { class: 'path' }, h('div', { class: 'path-left' }, head, list, foot), h('div', { class: 'path-side' }, card)));
   clear(app).append(panel);
   document.title = 'Segment 7: Asking a Stranger for Help';
@@ -368,7 +392,6 @@ function menu() {
   const ro = new ResizeObserver(() => place(false));
   ro.observe(list);
   menuAbort = () => ro.disconnect();
-  stops[chosen].querySelector('.stop').focus({ preventScroll: true });
 }
 
 function wordsView() {

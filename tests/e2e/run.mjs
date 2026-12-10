@@ -61,7 +61,7 @@ console.log('Segment 7 browser tests against', BASE);
 await step('menu: seven stages, word cards, local reset, no device card, no scores', async () => {
   const s = await open(browser, FAST);
   await s.page.waitForSelector('.stop');
-  expect(await s.page.locator('.stop').count() === 7, 'seven stage stops on the learning path');
+  expect(await s.page.locator('.stop').count() === 7, 'seven stages on the stages screen');
   expect(await s.page.locator('.stop:disabled').count() === 0, 'every stage is open: nothing is locked');
   expect(await s.page.locator('.path-card .path-start').count() === 1, 'the chosen stage has one card with one action');
   expect(await s.page.locator('.words-link').count() === 1, 'word cards link');
@@ -69,6 +69,20 @@ await step('menu: seven stages, word cards, local reset, no device card, no scor
   expect(await s.page.locator('.device').count() === 0 && !/Speaking on this device|Development build/.test(body), 'no device status card on the menu');
   expect(await btn(s.page, 'Reset saved progress on this device').isVisible(), 'the local reset is still offered');
   expect(!/\b(points?|stars?|badges?|grade|your score|score:)\b/i.test(body), 'no scores, points, stars or badges');
+  // the layout of the reference: Swiftee on the chosen dot, a green line from "Your 7 stages" to it, one card about the stage
+  const { PATH } = await import('../../js/content/path.js');
+  const look = async () => s.page.evaluate(() => {
+    const c = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+    const chosen = document.querySelector('.stop-item.chosen'), bird = c(document.querySelector('.swiftee')), dot = c(chosen.querySelector('.stop-dot'));
+    return { stage: chosen.querySelector('.stop').dataset.stage, birdOnDot: Math.abs(bird.x - dot.x) < 3 && Math.abs(bird.y - dot.y) < 12,
+      hook: (document.querySelector('.route-hook path').getAttribute('d') || '').startsWith('M'), heading: document.querySelector('.path-count').textContent,
+      about: document.querySelector('.path-card .card-about').textContent, facts: document.querySelectorAll('.path-card .card-facts li').length };
+  });
+  let l = await look();
+  expect(l.stage === '7.1' && l.birdOnDot && l.hook && l.heading === 'Your 7 stages' && l.about === PATH['7.1'].about && l.facts === 2, 'stage 1 chosen, Swiftee on its dot, the green line, the card: ' + JSON.stringify(l));
+  await s.page.locator('.stop[data-stage="7.6"]').click();
+  l = await look();
+  expect(l.stage === '7.6' && l.birdOnDot && l.about === PATH['7.6'].about, 'choosing 7.6 moves Swiftee and the card: ' + JSON.stringify(l));
   await shot(s.page, 'menu-desktop.png');
   await finish(s);
 });

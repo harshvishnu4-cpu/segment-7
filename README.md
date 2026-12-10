@@ -28,9 +28,9 @@ Open <http://localhost:8080>. Use the server rather than opening `index.html` as
 microphone only works on `localhost` or HTTPS, and browsers block module loading from `file:`.
 To use another port: `PORT=9000 node tools/serve.mjs`.
 
-The first page is the stages screen: the seven stages in a list on the left, and the chosen
-stage's card on the right. Choose a stage to see its card, then press Start (or Resume, or
-Practise again). Under the list are the ten word cards and a small "Reset saved progress on
+The first page is the stages screen: the seven stages in a list on the left, and a large card
+about the chosen stage on the right. Choose a stage to see its card, then press Start (or
+Resume, or Practise again). Under the list are the ten word cards and a small "Reset saved progress on
 this device" link.
 
 The "Speaking on this device" card (microphone and recognition status, the privacy sentence and
@@ -43,7 +43,7 @@ link appears beside the reset link; otherwise there is nothing else there.
 ## Tests
 
 ```bash
-npm test                          # 44 unit tests (text checks, state machines, the speech check, the server and the hosted functions)
+npm test                          # 59 unit tests (text checks, state machines, the speech check, the server and the hosted functions, the stages screen's copy)
 
 PORT=8717 node tools/serve.mjs &       # the browser tests expect the app on port 8717
 npm install                       # once: installs playwright-core (drives your installed Chrome)
@@ -57,10 +57,11 @@ Set `SEG7_URL` to test against another address.
 
 | Suite | Result |
 |---|---|
-| Unit: `tests/unit/*.test.mjs` | 44 passed, 0 failed |
+| Unit: `tests/unit/*.test.mjs` | 59 passed, 0 failed |
 | Browser: `tests/e2e/run.mjs` | 25 passed, 0 failed |
 
-The browser scenarios cover: the stages screen (seven open stages, one card); the header (one
+The browser scenarios cover: the stages screen (seven open stages; Swiftee on the chosen dot,
+the green line, the card's description; choosing another stage moves them); the header (one
 row inside the stage panel in the guide's order, no controls left in the stage frame, Listen
 plays the last line again, the timer ring fills); the instruction in the panel on top; 7.1 (three coached turns, teaching card, four uncoached
 turns with deferred checks, one retry; first and second silence); 7.2 (fast audio plays once,
@@ -263,6 +264,7 @@ js/core/                       clock, media, speech, text checks, state machines
 js/ui/                         speaking panel, choice cards, call screen, storyboard, shared parts
 js/content/                    curriculum data per stage: copy, accepted answers, feedback
 js/content/clips.js            every spoken line, with speaker and style
+js/content/path.js             the stages screen: each stage's description, activity word, count and picture
 js/stages/                     the screen flow of each stage
 assets/source/                 the 27 Drive pictures and the narrator picture, untouched
 assets/img/                    pictures derived from them (resized, cropped)
@@ -305,12 +307,16 @@ cream stages with solid "lip" shadows, the winding learning path).
 - **The narrator.** At the start of each stage she has her opening scene (below). Inside the
   stages she is not on screen: only her voice, while the screen dims and blurs a little and the
   card she is talking about stays sharp with a soft blue ring.
-- **Stages screen.** On the left, "Segment 7 · Asking a Stranger for Help", "Your 7 stages" and
-  the list of stages (number, dot, name, time; "Up next" in green). The chosen stage is a white
-  card; a green line runs from the title down to its dot, and Swiftee sits on that dot and flies
-  along the line to a newly chosen stage. On the right, the overview card: the stage picture in
-  two dashed rings, the title, three stat boxes (screens, time limit, time to finish) and the
-  navy Start button. Word cards and the local reset link are under the list.
+- **Stages screen** (laid out after a reference picture of the Segment 9 stages screen that the
+  project owner gave on 10 December 2026). On the left: "Segment 7", the segment title, "Your 7
+  stages" and the stages on a grey line (number, dot, name, then the kind of activity and the
+  time, "Up next" in green). The chosen stage's name and time sit on a white card, its number
+  turns green, Swiftee sits on its dot, and a green line runs from "Your 7 stages" out to the
+  left, down and in to Swiftee. Choosing another stage moves the line and Swiftee flies there.
+  On the right, one large white card: the stage title in very large type, a short description,
+  two boxes (what there is to do, and the time limit), the navy Start button with a play disc,
+  and the stage picture in a dashed ring. Word cards and the local reset link are under the
+  list. On a phone the card comes under the list, and choosing a stage scrolls to it.
 - **Testing menu.** The hamburger is at the bottom left of the page, where the guide puts its
   jump menu (see "Testing menu").
 - **Scaling.** Inside the 16:9 stage frame every size is a share of the frame's width with a
@@ -331,9 +337,11 @@ the guide:
 | Narrator as a transparent, lip-synced video; Kokoro `hf_alpha` voice | The supplied still narrator picture; the development text-to-speech clips | Neither the videos nor Kokoro clips were supplied |
 | Her words under the picture in the opening scene | Shown only for the lines the specification lists as subtitles | The specification keeps the narrator's long lines audio only |
 | Animated Swiftee files, several moods; a celebrating Swiftee when a stage is done | Two still Swiftee pictures from the project owner's Swiftee set (standing; wings up while it flies), on the stages screen only. No stage-done pop-up | The animated files are not on this computer; a celebration screen would be an extra screen and a reward |
-| Segment 6 stage icons in the dashed rings | Each stage's own picture, in a circle | The icons belong to Segment 6; none were supplied for Segment 7 |
-| A one-line description on the overview card | Not shown | The specification has no per-stage description |
-| "Read · 4 ± 2 min" under each stage | "Practice · 10 ± 2 min", or the time alone for 7.1 | The specification's Practice tag on 7.2 to 7.7 |
+| A 3D icon for each stage in the dashed ring | Each stage's own artwork where it has some (the raised hand from 7.1's teaching card, the "Again" bubble from 7.2's, the corridor word card for 7.4, the joining-words picture for 7.6), shown whole. 7.3, 7.5 and 7.7 have no such picture, so they get the app's phone, speech-bubble and send icons on a tile in the style of the word cards | No stage icons were supplied for Segment 7; the checklist and chat pictures are marked "layout reference only" |
+| A short description on the stage card | Sentences taken word for word from the stage's opening narrator line (a unit test checks this) | The specification has no separate description. The narrator still says the whole line, audio only, in the stage |
+| An activity word under each stage ("Watch", "Learn", "Listen"…) and a count on the card ("5 gaps to fill") | Watch, Listen, Speak, Read, Speak, Learn, Write; and 7 turns to speak, 4 scenes, 6 gaps to fill, 5 sentences, 3 parts, 3 answers to say, 4 replies to write | These labels are not in the specification (`js/content/path.js`); the counts were checked against the stage content |
+| No "Practice" on the stages screen | Practice is shown in each stage's header only | The specification's Practice tag stays where the learner works |
+| No paragraph under the segment title | The segment's one-line introduction ("The room list told Ananya…") is no longer shown on this screen | As in the reference; each stage card now has its own description |
 | No "Practice" chip | No chip in the instruction panel; a small Practice tag in the header | The specification requires the tag; the guide removes it only from the instruction panel |
 | Pause pop-up: "Resume" / "Back to the roadmap" | "Paused", "Resume", "Back" | The specification fixes these words |
 | At 0 the stage (or round) restarts | Each stage's own lapse rule, as before | The specification gives these rules |
