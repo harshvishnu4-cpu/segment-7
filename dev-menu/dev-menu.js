@@ -1,4 +1,4 @@
-// DEV MENU — for testing only. A hamburger button in the top left corner that lists every
+// DEV MENU — for testing only. A hamburger button in the bottom left corner that lists every
 // page of the module, marks the page you are on, and jumps to any page.
 //
 // Everything it needs is in this folder (this file and dev-menu.css).
@@ -41,7 +41,7 @@ function appReady() {
 function mount(app) {
   // this folder's own stylesheet
   document.head.append(el('link', { rel: 'stylesheet', href: new URL('./dev-menu.css', import.meta.url).href }));
-  document.documentElement.classList.add('has-dev-menu'); // makes room for the button in the top bar
+  document.documentElement.classList.add('has-dev-menu');
 
   const pages = app.stages.flatMap((s) => Array.from({ length: s.screens }, (_, k) => ({ stage: s.id, screen: k })));
   const same = (a, b) => (!a && !b) || (!!a && !!b && a.stage === b.stage && a.screen === b.screen);

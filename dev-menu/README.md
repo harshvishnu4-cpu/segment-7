@@ -1,6 +1,6 @@
 # Dev menu (testing only)
 
-A hamburger button in the top left corner. It lists every page of the module, marks the page
+A hamburger button in the bottom left corner (DESIGN.md places the jump menu there). It lists every page of the module, marks the page
 you are on, and jumps to any page. It closes when you choose a page, click anywhere outside
 it, press Esc, or click the button again. Alt + ← and Alt + → move one page at a time.
 

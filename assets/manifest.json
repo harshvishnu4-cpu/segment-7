@@ -550,6 +550,30 @@
    "verified": "visual inspection",
    "width": 190,
    "height": 118
+  },
+  "swiftee.base": {
+   "path": "assets/img/swiftee-base.png",
+   "type": "image",
+   "stage": "menu",
+   "purpose": "Swiftee, the course mascot, standing: sits on the chosen stage on the stages screen",
+   "source": "~/swiftee_gestures (7)/original_base.png (the project owner's Swiftee set, on this computer)",
+   "derivation": "whole picture scaled down to 260 px high; nothing cropped or redrawn",
+   "verified": "visual inspection",
+   "width": 260,
+   "height": 259,
+   "note": "Added on 10 December 2026 for the stages screen described in the Segment 6 DESIGN.md (section 5). Still pictures: the animated Swiftee files that guide names were not found on this computer."
+  },
+  "swiftee.fly": {
+   "path": "assets/img/swiftee-fly.png",
+   "type": "image",
+   "stage": "menu",
+   "purpose": "Swiftee with wings up: used while it flies to a newly chosen stage",
+   "source": "~/swiftee_gestures (7)/excited.png (the project owner's Swiftee set, on this computer)",
+   "derivation": "whole picture scaled down to 260 px high; nothing cropped or redrawn",
+   "verified": "visual inspection",
+   "width": 259,
+   "height": 260,
+   "note": "Added on 10 December 2026 for the stages screen described in the Segment 6 DESIGN.md (section 5). Still pictures: the animated Swiftee files that guide names were not found on this computer."
   }
  },
  "audio": {

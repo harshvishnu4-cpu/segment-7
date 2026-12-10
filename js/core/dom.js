@@ -56,6 +56,7 @@ export const button = (label, cls = 'btn', attrs = {}) => h('button', { type: 'b
 const ICONS = {
   chat: '<path d="M5 4h14a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H10.5L5.8 20.6c-.7.5-1.6 0-1.6-.8V17A3 3 0 0 1 2 14V7a3 3 0 0 1 3-3Z"/>',
   retry: '<path d="M18.2 8.2A7.2 7.2 0 1 0 19.2 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M19.9 3.6v5.6h-5.6Z"/>',
+  bulb: '<path d="M9 18.5h6M10 21h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2v.5h5v-.5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/>',
   info: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="7.9" r="1.4"/><path d="M12 11.3v5.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
   book: '<path d="M6.5 3.5h11.2v14.2H6.9a2.1 2.1 0 0 0 0 4.2h10.8M6.5 3.5a2 2 0 0 0-2 2v14M9.5 8h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/>',

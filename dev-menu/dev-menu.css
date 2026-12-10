@@ -1,13 +1,10 @@
 /* DEV MENU — for testing only. Delete the "dev-menu" folder (and its line in index.html) to remove it. */
 
-/* room for the button, to the left of "Back", in the app's top bar */
-.has-dev-menu .bar { padding-left: 80px; }
-
 .dev-menu { position: fixed; top: 0; left: 0; z-index: 2000; font: 500 14px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #E7E9EE; }
 .dev-menu button { font: inherit; color: inherit; cursor: pointer; }
 
-/* the hamburger: 44px, in the middle of the 72px bar */
-.dev-menu-button { position: fixed; top: 14px; left: 24px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #1E2129; box-shadow: inset 0 0 0 1.5px #FFD75E; }
+/* the hamburger: 44px, at the bottom left of the page (DESIGN.md: "jump menu, bottom-left") */
+.dev-menu-button { position: fixed; bottom: 18px; left: 18px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #1E2129; box-shadow: inset 0 0 0 1.5px #FFD75E; }
 .dev-menu-button:hover { background: #2A2E38; }
 .dev-menu-bars { display: grid; gap: 4px; width: 18px; }
 .dev-menu-bars i { display: block; height: 2px; border-radius: 2px; background: #FFD75E; transition: transform .16s ease, opacity .16s ease; }
@@ -15,8 +12,8 @@
 .dev-menu.open .dev-menu-bars i:nth-child(2) { opacity: 0; }
 .dev-menu.open .dev-menu-bars i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
-/* the list, under the button */
-.dev-menu-panel { position: fixed; top: 66px; left: 12px; width: min(300px, calc(100vw - 24px)); max-height: calc(100dvh - 78px); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 2px; padding: 10px; border-radius: 16px; background: #1E2129; box-shadow: 0 0 0 1px #3A3F4B, 0 18px 40px -12px rgba(0, 0, 0, .6); }
+/* the list, above the button */
+.dev-menu-panel { position: fixed; bottom: 70px; left: 12px; width: min(300px, calc(100vw - 24px)); max-height: calc(100dvh - 82px); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 2px; padding: 10px; border-radius: 16px; background: #1E2129; box-shadow: 0 0 0 1px #3A3F4B, 0 18px 40px -12px rgba(0, 0, 0, .6); }
 .dev-menu-panel[hidden] { display: none; }
 .dev-menu-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 2px 8px 8px; font-weight: 700; font-size: 15px; color: #fff; }
 .dev-menu-tag { padding: 2px 8px; border-radius: 99px; background: #3A3F4B; color: #FFD75E; font-weight: 600; font-size: 11.5px; }
@@ -39,16 +36,9 @@
 .dev-menu-check { display: flex; align-items: center; gap: 6px; color: #D3D7DF; cursor: pointer; }
 .dev-menu-note { margin: 0; color: #8F96A6; font-size: 12px; }
 
-/* narrow windows (the app's own breakpoint): tighter bar */
-@media (max-width: 699px) {
-  .has-dev-menu .bar { padding-left: 62px; }
-  .dev-menu-button { left: 10px; }
-  .dev-menu-panel { left: 8px; }
-}
-/* short windows (the app's own breakpoint): the bar is 52px high */
-@media (max-height: 559px) {
-  .has-dev-menu .bar { padding-left: 62px; }
-  .dev-menu-button { top: 8px; left: 14px; width: 36px; height: 36px; }
-  .dev-menu-panel { top: 50px; max-height: calc(100dvh - 58px); }
+/* narrow or short windows: a smaller button, closer to the corner */
+@media (max-width: 699px), (max-height: 559px) {
+  .dev-menu-button { bottom: 10px; left: 10px; width: 38px; height: 38px; }
+  .dev-menu-panel { bottom: 56px; left: 8px; max-height: calc(100dvh - 66px); }
 }
 @media (prefers-reduced-motion: reduce) { .dev-menu-bars i { transition: none; } }

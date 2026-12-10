@@ -104,7 +104,7 @@ await step('7.1: three coached turns, teaching card, four uncoached turns with d
   for (let k = 0; k < 4; k++) {
     await p.locator('.typed-input:visible').waitFor();
     expect(await p.locator('.checks').count() === 0, `turn ${k + 1}: no feedback during the run`);
-    expect((await text(p, '.speak .instruction')).includes(S71.run2.turns[k].instruction), `turn ${k + 1} instruction`);
+    expect((await text(p, '.task-top .instruction')).includes(S71.run2.turns[k].instruction), `turn ${k + 1} instruction, in the instruction panel on top`);
     await say(p, turns[k]);
   }
   await p.waitForSelector('.results');
@@ -536,7 +536,7 @@ await step('pause: real audio and the timer freeze; only Paused / Resume / Back;
       inside: box.top >= frame.top && box.bottom <= frame.bottom && box.left >= frame.left && box.right <= frame.right };
   });
   expect(fig.loaded && fig.ratioKept && fig.inside, 'the narrator picture is shown whole, not cropped: ' + JSON.stringify(fig));
-  expect((await p.locator('.nscene-banner').innerText()).trim() === 'Ask Before You Guess', 'the context screen names the stage on its banner');
+  expect(await p.locator('.nscene-banner').count() === 0 && (await text(p, '.bar .place-name')).includes('Ask Before You Guess'), 'the opening scene has no banner: the stage title is in the header');
   expect(await p.locator('.scene-img').evaluate((i) => getComputedStyle(i).objectFit) === 'contain', 'the scene picture is shown whole');
   await p.waitForTimeout(1200); // her entrance has finished
   const mini = await p.evaluate(() => {
@@ -616,6 +616,26 @@ await step('missing media: a clip that cannot load does not trap the learner', a
   await finish(s);
 });
 
+await step('header (DESIGN.md): back, dots, title, Practice, pause, listen and the half-ring timer in one row inside the stage panel; Listen plays the last line again', async () => {
+  const s = await enter(browser, '7.3', '/?speech=typed'); const p = s.page;
+  const bar = await p.evaluate(() => {
+    const b = document.querySelector('.bar');
+    const r = ['.back-btn', '.dots', '.place-name', '.tag-practice', '.pause-btn', '.listen-btn', '.timer-ring'].map((q) => b.querySelector(q)?.getBoundingClientRect());
+    const mid = (x) => x.top + x.height / 2;
+    return { inPanel: !!b.closest('.panel'), all: r.every(Boolean), oneRow: r.every((x) => x && Math.abs(mid(x) - mid(r[0])) < 12), inOrder: r.every((x, i) => i === 0 || (x && r[i - 1] && x.left >= r[i - 1].right - 1)) };
+  });
+  expect(bar.inPanel && bar.all && bar.oneRow && bar.inOrder, 'one header row inside the panel, in the order of DESIGN.md: ' + JSON.stringify(bar));
+  expect(await p.locator('.frame .dots, .frame .pause-btn').count() === 0, 'no controls left inside the stage frame');
+  await p.waitForFunction(() => window.__seg7.media.log.includes('s73.n.intro') && !window.__seg7.media.current, null, { timeout: 40000 });
+  await p.waitForSelector('.narrator', { state: 'detached' }); // the opening scene is over
+  const before = await p.evaluate(() => window.__seg7.media.log.filter((x) => x === 's73.n.intro').length);
+  await p.locator('.listen-btn').click();
+  await p.waitForFunction((n) => window.__seg7.media.log.filter((x) => x === 's73.n.intro').length === n + 1, before);
+  const used = await p.evaluate(() => parseFloat(document.querySelector('.timer-ring').style.getPropertyValue('--used')));
+  expect(used > 0 && used < 100, 'the half ring has started to fill: ' + used);
+  await finish(s);
+});
+
 await step('navigation: dots go back to seen screens, progress resumes after reload, local reset', async () => {
   const s = await enter(browser, '7.4'); const p = s.page;
   await p.locator('.card-option[data-key="a"]').click(); await click(p, 'Next');
@@ -654,10 +674,12 @@ await step('calls: the phone rings on a handset, the call screen fills the pane,
   await p.waitForSelector('.call.connected', { timeout: 30000 });
   await p.waitForSelector('.incoming', { state: 'hidden' });
   const fill = await p.evaluate(() => {
-    const c = document.querySelector('.call.full').getBoundingClientRect(), v = document.querySelector('.pane-visual').getBoundingClientRect(), f = document.querySelector('.frame').getBoundingClientRect();
-    return { call: Math.abs(c.width - v.width) <= 1 && Math.abs(c.height - v.height) <= 1, frame: Math.abs(v.width - f.width) <= 1 && Math.abs(v.height - f.height) <= 1 };
+    const c = document.querySelector('.call.full').getBoundingClientRect(), v = document.querySelector('.pane-visual').getBoundingClientRect();
+    const sp = document.querySelector('.split'), f = sp.getBoundingClientRect(), cs = getComputedStyle(sp), px = (k) => parseFloat(cs[k]);
+    const inner = { w: f.width - px('paddingLeft') - px('paddingRight'), h: f.height - px('paddingTop') - px('paddingBottom') };
+    return { call: Math.abs(c.width - v.width) <= 1 && Math.abs(c.height - v.height) <= 1, frame: Math.abs(v.width - inner.w) <= 1 && Math.abs(v.height - inner.h) <= 1 };
   });
-  expect(fill.call && fill.frame, 'the call screen covers the whole picture pane: ' + JSON.stringify(fill));
+  expect(fill.call && fill.frame, 'the call screen covers the whole picture card, which has the frame to itself: ' + JSON.stringify(fill));
   await finish(a);
 
   // 7.3 with the fake microphone: the mic is on the picture, in its centre, not in the side panel
@@ -684,7 +706,7 @@ await step('calls: the phone rings on a handset, the call screen fills the pane,
   await finish(b);
 });
 
-await step('testing menu (dev-menu folder): hamburger in the top left corner, marks the page you are on, jumps to any page, closes on a choice or an outside click', async () => {
+await step('testing menu (dev-menu folder): hamburger in the bottom left corner, marks the page you are on, jumps to any page, closes on a choice or an outside click', async () => {
   // without the folder (its script answered with an empty file) the app has no menu and no errors
   const none = await open(browser, '/?fast=1'); await none.page.waitForSelector('.stop');
   expect(await none.page.locator('.dev-menu').count() === 0, 'no testing menu without the dev-menu folder');
@@ -695,7 +717,8 @@ await step('testing menu (dev-menu folder): hamburger in the top left corner, ma
   const burger = p.locator('.dev-menu-button'), panel = p.locator('.dev-menu-panel');
   await burger.waitFor({ state: 'visible' });
   const box = await burger.boundingBox();
-  expect(box.x < 40 && box.y < 30 && box.y + box.height <= 72, 'the button is in the top left corner, inside the top bar: ' + JSON.stringify(box));
+  const vh = await p.evaluate(() => window.innerHeight);
+  expect(box.x < 40 && box.y + box.height >= vh - 40 && box.y + box.height <= vh, 'the button is in the bottom left corner: ' + JSON.stringify(box));
   expect(!(await panel.isVisible()) && await burger.getAttribute('aria-expanded') === 'false', 'closed to begin with');
   await burger.click();
   expect(await panel.isVisible() && await burger.getAttribute('aria-expanded') === 'true', 'the button opens the menu');
@@ -709,7 +732,7 @@ await step('testing menu (dev-menu folder): hamburger in the top left corner, ma
   await p.waitForSelector('.diagram.shop');
   expect(!(await panel.isVisible()), 'choosing a page closes the menu');
   const back = await p.locator('.back-btn').boundingBox(), b2 = await burger.boundingBox();
-  expect(b2.x + b2.width <= back.x, 'the button does not cover "Back": ' + JSON.stringify([b2, back]));
+  expect(b2.y >= back.y + back.height, 'the button does not cover "Back": ' + JSON.stringify([b2, back]));
   await burger.click();
   expect((await active()).join() === '7.5, page 3: Part B: charger', 'the new page is marked: ' + await active());
   expect(await p.locator('.dev-menu-stage.active').getAttribute('data-stage') === '7.5', 'and so is its stage');
@@ -738,7 +761,7 @@ await step('testing menu (dev-menu folder): hamburger in the top left corner, ma
   const m = await open(browser, '/?fast=1#/stage/7.2', { devMenu: true, viewport: { width: 390, height: 844 } }); const q = m.page;
   await q.waitForSelector('#stage'); await q.locator('.dev-menu-button').waitFor({ state: 'visible' });
   const mb = await q.locator('.dev-menu-button').boundingBox(), mback = await q.locator('.back-btn').boundingBox();
-  expect(mb.x + mb.width <= mback.x, 'phone: the button does not cover "Back"');
+  expect(mb.y >= mback.y + mback.height, 'phone: the button does not cover "Back"');
   await q.locator('.dev-menu-button').click();
   const mp = await q.locator('.dev-menu-panel').boundingBox();
   expect(mp.x >= 0 && mp.x + mp.width <= 390 && mp.y + mp.height <= 844, 'phone: the list fits the screen: ' + JSON.stringify(mp));

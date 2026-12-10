@@ -2,7 +2,7 @@
 // 1 Part A delivery call (branching) · 2 checklist · 3 Part B charger · 4 Part C auto driver.
 import { h, icon } from '../core/dom.js';
 import { S75 } from '../content/s75.js';
-import { split, bubblePanel, narrate, feedback, continueButton, subtitleBar, img, panelShown } from '../ui/common.js';
+import { split, bubblePanel, narrate, feedback, continueButton, subtitleBar, img, panelShown, topOr } from '../ui/common.js';
 import { speakingTurn } from '../ui/speaking.js';
 import { choiceTask } from '../ui/choice.js';
 import { createCall } from '../ui/call.js';
@@ -58,7 +58,7 @@ async function partA(ctx) {
 
   // After his question, the instruction panel opens beside the call.
   call.hold(true);
-  panel.append(h('p', { class: 'situation' }, A.situation), h('p', { class: 'instruction' }, A.instruction), mapA(A.mapLabels));
+  panel.append(...[h('p', { class: 'situation' }, A.situation), topOr(panel, h('p', { class: 'instruction' }, A.instruction)), mapA(A.mapLabels)].filter(Boolean));
   panelShown(ctx, panel, true);
   const reply = async (clip, face, alt) => { call.hold(false); call.setFace(face, alt); await call.say(clip); };
   await choiceTask(ctx, panel, {

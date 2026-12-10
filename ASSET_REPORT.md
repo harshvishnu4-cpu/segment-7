@@ -131,11 +131,15 @@ or access denied). Layouts follow the written descriptions and the supplied pict
 
 ## Fonts
 
-Outfit and Switzer, the two typefaces named in `DESIGN.md`, are stored in `assets/fonts/` as
-variable WOFF2 files. Outfit is under the SIL Open Font License. Switzer is published by Indian
-Type Foundry on Fontshare under the ITF Free Font License; check that licence before
-redistributing the folder. The design also names Roboto Mono for the number cards; that file was
-not supplied, so the number cards use the system monospace face.
+Outfit, the one typeface named in `DESIGN.md` (the Segment 6 guide given on 10 December 2026),
+is stored in `assets/fonts/` as a variable WOFF2 file under the SIL Open Font License. Switzer,
+the title face of the earlier design reference, is no longer used and its file was removed. The
+number cards use the system monospace face.
+
+Swiftee, the course mascot on the stages screen, is two still pictures (`assets/img/swiftee-base.png`
+and `swiftee-fly.png`), scaled down from the project owner's Swiftee set on this computer
+(`~/swiftee_gestures (7)/original_base.png` and `excited.png`). The animated Swiftee files named
+in `DESIGN.md` were not found.
 
 ## Design reference
 

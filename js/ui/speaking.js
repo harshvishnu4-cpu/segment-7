@@ -6,7 +6,7 @@ import { newSpeak, speakStep, canRetry } from '../core/machines.js';
 import { allOk } from '../core/checks.js';
 import { deliveryLines } from '../core/delivery.js';
 import { CONFIG } from '../config.js';
-import { checkList, feedback, panelShown } from './common.js';
+import { checkList, feedback, panelShown, placeTop } from './common.js';
 import { gsap, motionOff } from '../core/motion.js';
 
 const NOTE = {
@@ -83,9 +83,12 @@ export async function speakingTurn(ctx, host, cfg) {
     if (on && !was && !inline && !motionOff(ctx.flags)) gsap.fromTo(micStage, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.out', clearProps: 'opacity' });
   }
   const result = h('div', { class: 'heard', hidden: true });
-  const root = h('div', { class: 'speak' },
-    cfg.instruction ? h('p', { class: 'instruction' }, cfg.instruction) : null, micZone, result);
+  const root = h('div', { class: 'speak' }, micZone, result);
   host.append(root);
+  if (cfg.instruction) { // in the instruction panel on top of the screen, where there is one
+    const instruction = h('p', { class: 'instruction' }, cfg.instruction);
+    if (!placeTop(root, instruction)) root.prepend(instruction);
+  }
 
   const inputMode = () => (typedChosen ? 'typed' : speech.mode());
   const setRing = (fraction) => ring.style.setProperty('--p', String(Math.max(0, Math.min(1, fraction)) * 100));

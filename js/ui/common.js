@@ -4,12 +4,51 @@ import { img, cssUrl } from '../core/assets.js';
 import { subtitleFor } from '../content/clips.js';
 import { gsap, motionOff } from '../core/motion.js';
 
-/** Two-panel landscape layout that stacks on narrow screens. */
+/**
+ * The screen layout of DESIGN.md: the instruction panel on top, the visual card on the left, the
+ * answer card on the right and the feedback bar at the bottom. Stacks on narrow screens.
+ * The instruction and the feedback bar are filled through `placeTop` and `useFoot`.
+ */
 export function split(ctx, cls = '') {
+  const top = h('div', { class: 'task-top' });
   const left = h('section', { class: 'pane pane-visual' });
   const right = h('section', { class: 'pane pane-panel' });
-  clear(ctx.root).append(h('div', { class: `split ${cls}` }, left, right));
+  const foot = h('div', { class: 'task-foot' });
+  clear(ctx.root).append(h('div', { class: `split ${cls}` }, top, left, right, foot));
   return { left, right };
+}
+
+/** Screens that keep their own arrangement (7.4's sentence screens, 7.6's answer screens). */
+const ownLayout = (sp) => sp.matches('.sentence-layout, .answer-layout');
+
+/**
+ * Puts the instruction `el` in the instruction panel on top of the screen that holds `anchor`.
+ * It stays there while `anchor` is on screen. Returns false (and does nothing) where the screen
+ * has no instruction panel, so the caller keeps the instruction where it was.
+ */
+export function placeTop(anchor, el) {
+  const sp = anchor.isConnected ? anchor.closest('.split') : null;
+  const top = sp?.querySelector(':scope > .task-top');
+  if (!top || ownLayout(sp)) return false;
+  top.replaceChildren(el);
+  const mo = new MutationObserver(() => {
+    if (anchor.isConnected) return;
+    mo.disconnect();
+    if (el.parentElement === top) el.remove();
+  });
+  mo.observe(sp, { childList: true, subtree: true });
+  return true;
+}
+/** The same, returning what the caller should still put in place itself (null when it moved). */
+export const topOr = (anchor, el) => (placeTop(anchor, el) ? null : el);
+
+/** The feedback bar at the bottom of the screen that holds `anchor`, or null where there is none. */
+export function useFoot(anchor) {
+  const sp = anchor.closest('.split');
+  const foot = sp?.querySelector(':scope > .task-foot');
+  if (!foot || ownLayout(sp)) return null;
+  foot.classList.add('in-use');
+  return foot;
 }
 
 /** The instruction panel, drawn like the supplied speech-bubble artwork. */
@@ -26,42 +65,49 @@ export function checkList(lines) {
     h('span', { class: 'check-text' }, l.text))));
 }
 
-export function feedback(text, tone = 'info') {
+/**
+ * One feedback line (DESIGN.md's feedback bar): 'ok' green with a tick; 'better' (not quite) and
+ * 'info' (here it is) yellow with a bulb; 'note' a plain line.
+ */
+export function feedback(text, tone = 'note') {
+  const mark = tone === 'ok' ? 'check' : tone === 'note' ? 'info' : 'bulb';
   return h('p', { class: `feedback tone-${tone}`, role: 'status' },
-    icon(tone === 'ok' ? 'check' : tone === 'better' ? 'cross' : 'info', tone === 'info' ? 'check-mark info-mark' : 'check-mark'), h('span', {}, text));
+    icon(mark, tone === 'note' ? 'check-mark info-mark' : 'check-mark'), h('span', {}, text));
 }
 
 /**
- * Narrator presence. She is on screen whenever she speaks, and her picture is always shown whole.
- *  - Context screen (most narration): she stands on the left of her own lilac screen, with the
- *    stage title on a banner and a picture box on the right. The box holds the real screen that
- *    comes next, in miniature. When she has finished, the camera zooms into the box until it
- *    fills the frame, and the story or the task carries on from exactly that picture.
- *  - Card screens (teaching, intro and end cards): she stands beside the card, which stays
- *    readable because she is talking the learner through it; the picture behind blurs.
- * Her long lines are audio only (no on-screen text) unless the specification lists the line
- * as a subtitle.
+ * The narrator (DESIGN.md section 3).
+ *  - Opening scene, at the start of a stage (the first line on its first screen): she stands big
+ *    on the left, on the bottom edge of the screen, with the stage picture on the right. The
+ *    picture box holds the real first screen in miniature; when she has finished she leaves and
+ *    the camera zooms into the box until it fills the frame.
+ *  - Everywhere else she is not on screen: only her voice, and the highlight. The screen dims and
+ *    blurs a little and the part she is talking about stays sharp with a soft blue ring: `focus`,
+ *    or else the card that holds the words being read.
+ * Her long lines are audio only (no on-screen text) unless the specification lists the line as a
+ * subtitle.
  */
-export async function narrate(ctx, clipId) {
-  const sub = subtitleFor(clipId);
-  const figure = h('figure', { class: 'narrator-figure' }, img('narrator.figure', 'The narrator'),
-    h('figcaption', { class: 'narrator-plate' }, h('span', { class: 'narrator-name' }, 'Narrator'),
-      h('span', { class: 'wave', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'), h('i'))));
-  const sheet = ctx.root.querySelector(':scope > .center-stage');
-  const card = sheet?.querySelector(':scope > .bubble-panel');
-  if (!card) return contextScreen(ctx, clipId, figure, sub);
-
-  const node = h('div', { class: 'narrator beside-card', role: 'status', 'aria-label': 'The narrator is speaking' }, figure, sub ? h('p', { class: 'narrator-sub' }, sub) : null);
-  sheet.querySelector(':scope > .narrator')?.remove();
-  sheet.prepend(node);
-  sheet.classList.add('with-narrator', 'speaking');
-  ctx.signal.addEventListener('abort', () => node.remove(), { once: true });
-  if (!motionOff(ctx.flags)) gsap.from(node, { x: -28, opacity: 0, duration: 0.45, ease: 'back.out(1.4)' });
+export async function narrate(ctx, clipId, { focus = null } = {}) {
+  const root = ctx.root;
+  const opening = root.dataset.screen === '1' && !root.dataset.opened && !focus;
+  root.dataset.opened = '1'; // one opening scene per visit to the first screen
+  if (opening) {
+    const sub = subtitleFor(clipId);
+    const figure = h('figure', { class: 'narrator-figure' }, img('narrator.figure', 'The narrator'));
+    return contextScreen(ctx, clipId, figure, sub);
+  }
+  const target = focus
+    || root.querySelector(':scope > .center-stage > .bubble-panel')
+    || root.querySelector(':scope > .split > .pane-panel:has(> .bubble-panel:not([hidden]))')
+    || root.querySelector(':scope > .split > .pane-visual');
+  root.classList.add('nar-talk');
+  target?.classList.add('nar-focus');
+  const off = () => { root.classList.remove('nar-talk'); target?.classList.remove('nar-focus'); };
+  ctx.signal.addEventListener('abort', off, { once: true });
   try {
     await ctx.play(clipId);
   } finally {
-    node.classList.add('quiet');
-    sheet.classList.remove('speaking'); // she stays beside the card; the picture behind is sharp again
+    off();
   }
 }
 
@@ -75,12 +121,10 @@ async function contextScreen(ctx, clipId, figure, sub) {
   frozen.forEach((el) => { el.inert = true; });
 
   const bg = h('div', { class: 'nscene-bg', 'aria-hidden': 'true' });
-  const title = ctx.stage?.title || '';
-  const banner = h('p', { class: `nscene-banner${title.length > 24 ? ' long' : ''}` }, title);
-  const caption = sub ? h('p', { class: 'nscene-caption narrator-sub' }, sub) : null;
+  const caption = sub ? h('p', { class: 'nscene-caption' }, sub) : null; // her words, under the picture
   const box = h('div', { class: 'nscene-box', 'aria-hidden': 'true' });
   const ui = h('div', { class: 'narrator nscene', role: 'status', 'aria-label': 'The narrator is speaking' },
-    figure, h('div', { class: 'nscene-side' }, banner, caption, box));
+    figure, h('div', { class: 'nscene-side' }, box, caption));
   root.append(bg, ui);
 
   // Where the box sits in the frame, and how small the real screen is drawn inside it.
@@ -122,12 +166,11 @@ async function contextScreen(ctx, clipId, figure, sub) {
   };
   ctx.signal.addEventListener('abort', cleanup, { once: true });
 
-  if (!still) { // she arrives, then the banner, then the picture box
+  if (!still) { // she arrives, then the picture box and her words
     tweens.push(gsap.timeline()
       .from(bg, { opacity: 0, duration: 0.3, ease: 'power1.out' })
       .from(figure, { xPercent: -18, opacity: 0, duration: 0.55, ease: 'back.out(1.3)' }, 0.1)
-      .from(banner, { y: -26, opacity: 0, duration: 0.45, ease: 'back.out(1.7)' }, 0.3)
-      .from([caption, box, ...screen].filter(Boolean), { opacity: 0, duration: 0.4, ease: 'power2.out' }, 0.45));
+      .from([box, ...screen, caption].filter(Boolean), { opacity: 0, duration: 0.4, ease: 'power2.out' }, 0.35));
   }
   try {
     await ctx.play(clipId);
@@ -137,7 +180,8 @@ async function contextScreen(ctx, clipId, figure, sub) {
       await new Promise((resolve) => {
         const state = { p: 0 };
         tweens.push(gsap.to(state, { p: 1, duration: 1, ease: 'power2.inOut', onUpdate: () => { p = state.p; draw(); }, onComplete: resolve }));
-        tweens.push(gsap.to([figure, banner, caption].filter(Boolean), { opacity: 0, duration: 0.45, delay: 0.25, ease: 'power1.in' }));
+        tweens.push(gsap.to(figure, { xPercent: -30, opacity: 0, duration: 0.45, ease: 'power1.in' })); // she slides away
+        if (caption) tweens.push(gsap.to(caption, { opacity: 0, duration: 0.3, ease: 'power1.in' }));   // her words fade
         tweens.push(gsap.to(box, { opacity: 0, duration: 0.3, delay: 0.65 }));
         ctx.signal.addEventListener('abort', resolve, { once: true });
       });
@@ -194,10 +238,14 @@ export async function learnerLine(ctx, turn, bar) {
   else await ctx.wait(Math.min(4000, 1200 + words.length * 45));
 }
 
-/** Continue-type button that resolves when tapped. `after` keeps it disabled until a promise settles. */
+/**
+ * Continue-type button that resolves when tapped. `after` keeps it disabled until a promise settles.
+ * On a screen whose feedback bar is in use, the button sits at the right end of that bar.
+ */
 export async function continueButton(ctx, host, label = 'Continue', { after = null } = {}) {
   const btn = button(label, 'btn primary');
-  host.append(h('div', { class: 'row end' }, btn));
+  const foot = host.closest('.split')?.querySelector(':scope > .task-foot.in-use');
+  (foot || host).append(h('div', { class: 'row end' }, btn));
   if (after) {
     btn.disabled = true;
     try { await after; } finally { btn.disabled = false; }

@@ -3,7 +3,7 @@
 import { h, button, once } from '../core/dom.js';
 import { S76, sanaTokens } from '../content/s76.js';
 import { newFind, findStep, newHint, hintStep } from '../core/machines.js';
-import { split, bubblePanel, narrate, feedback, continueButton, img } from '../ui/common.js';
+import { split, bubblePanel, narrate, feedback, continueButton, img, topOr, useFoot } from '../ui/common.js';
 import { speakingTurn } from '../ui/speaking.js';
 import { createCall } from '../ui/call.js';
 import { CONFIG } from '../config.js';
@@ -62,14 +62,15 @@ async function task1(ctx) {
 
   await narrate(ctx, 's76.n.intro'); // her picture box shows Sana's call screen; then the phone rings
   await call.ring();
-  panel.append(h('p', { class: 'instruction' }, T.instruction));
+  const instruction = topOr(panel, h('p', { class: 'instruction' }, T.instruction));
+  if (instruction) panel.append(instruction);
   await playCall();
   locked = false;
 
   // --- find the 4 joining words ---
   const msg = h('div', { class: 'choice-feedback', 'aria-live': 'polite' });
   const check = button('Check', 'btn primary');
-  panel.append(msg, h('div', { class: 'row end' }, check));
+  (useFoot(panel) || panel).append(msg, h('div', { class: 'row end' }, check)); // the feedback bar, with Check at its end
   let find = newFind();
   while (!find.done) {
     await once(check, 'click', ctx.signal);

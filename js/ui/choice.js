@@ -3,7 +3,7 @@
 import { h, button, icon } from '../core/dom.js';
 import { abortError } from '../core/clock.js';
 import { newHint, hintStep } from '../core/machines.js';
-import { feedback } from './common.js';
+import { feedback, useFoot } from './common.js';
 
 /**
  * cfg: question, options [{key, label | node}], correct, right, hint(key) -> text, reveal,
@@ -26,7 +26,8 @@ export function choiceTask(ctx, host, cfg) {
     });
     const group = h('div', { class: `options ${cfg.layout || ''}`, role: 'group', 'aria-label': cfg.question || 'Choose one' }, cards);
     if (cfg.question) host.append(h('p', { class: 'question' }, cfg.question));
-    host.append(group, msg);
+    host.append(group);
+    (useFoot(host) || host).append(msg); // the feedback bar at the bottom of the screen, where there is one
     ctx.signal.addEventListener('abort', () => reject(abortError()), { once: true });
 
     const lock = (on) => cards.forEach((c) => { c.disabled = on || c.classList.contains('tried'); });

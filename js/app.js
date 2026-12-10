@@ -28,14 +28,16 @@ const media = new Media(clock, flags);
 const speech = new Speech(clock, flags);
 const app = document.getElementById('app');
 
-// ---------- shell (DESIGN.md: black page, top bar, light panel, 16:9 stage frame) ----------
-/** Top bar: Back at the left, the place pill in the middle, the status pill at the right. */
-function topBar({ place, back = true, status = null }) {
+// ---------- shell (DESIGN.md: navy page frame, one rounded stage panel with the header inside it) ----------
+/** The stage header: back, progress dots and the stage title at the left; the tools at the right. */
+function topBar({ title, dots = null, tools = null }) {
   return h('header', { class: 'bar' },
-    h('div', { class: 'bar-side' }, back ? h('a', { class: 'back-btn', href: '#/', 'aria-label': 'Back to the learning path' }, icon('back'), h('span', { class: 'back-word', 'aria-hidden': 'true' }, 'Back')) : null),
-    h('div', { class: 'place-pill' }, place),
-    h('div', { class: 'bar-side bar-tools' }, status));
+    h('a', { class: 'back-btn', href: '#/', 'aria-label': 'Back to the learning path' }, icon('back')),
+    h('div', { class: 'bar-title' }, dots, title),
+    tools ? h('div', { class: 'bar-tools' }, tools) : null);
 }
+/** The stage panel: header on top, the 16:9 stage frame under it. */
+const stagePanel = (header, ...inFrame) => h('div', { class: 'panel' }, header, h('div', { class: 'frame-box' }, h('div', { class: 'frame' }, inFrame)));
 
 // ---------- overlays (a sheet over the stage frame, with one card) ----------
 const overlay = h('div', { class: 'overlay', hidden: true, role: 'dialog', 'aria-modal': 'true' });
@@ -70,7 +72,7 @@ class Runner {
   constructor(def) {
     this.def = def;
     this.impl = IMPL[def.id];
-    this.i = 0; this.sub = undefined; this.maxSeen = 0; this.token = null;
+    this.i = 0; this.sub = undefined; this.maxSeen = 0; this.token = null; this.logStart = 0;
     this.state = {}; // shared between the screens of one visit (recordings stay in memory only)
     this.countdown = new Countdown(clock, flags.limit ?? def.limitSec, {
       onTick: (ms) => this.renderTimer(ms),
@@ -82,16 +84,18 @@ class Runner {
   build() {
     this.dots = h('ol', { class: 'dots', 'aria-label': 'Screens in this stage' });
     this.timer = h('span', { class: 'timer', role: 'timer', 'aria-label': 'Time left' });
+    this.timerRing = h('span', { class: 'timer-ring' }, this.timer);
+    this.timerRing.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 56 30" aria-hidden="true"><path class="track" d="M4 27 A24 24 0 0 1 52 27" pathLength="100"/><path class="fill" d="M4 27 A24 24 0 0 1 52 27" pathLength="100"/></svg>');
     this.pauseBtn = h('button', { type: 'button', class: 'round-btn pause-btn', 'aria-label': 'Pause', onclick: () => this.pause() }, icon('pause'));
+    this.listenBtn = h('button', { type: 'button', class: 'round-btn listen-btn', 'aria-label': 'Listen again', onclick: () => this.listen() }, icon('speaker'));
     this.main = h('main', { class: 'stage', id: 'stage', tabindex: '-1' });
-    clear(app).append(
+    clear(app).append(stagePanel(
       topBar({
-        place: [icon('chat', 'place-icon'), h('h1', { class: 'place-name' }, h('span', { class: 'stage-no' }, this.def.id), ' ', this.def.title)],
-        status: h('span', { class: 'status-pill' },
-          this.def.practice ? [h('span', { class: 'tag-practice' }, 'Practice'), h('span', { class: 'status-sep', 'aria-hidden': 'true' }, '·')] : null,
-          this.timer),
+        dots: this.dots,
+        title: h('h1', { class: 'place-name' }, h('span', { class: 'stage-no' }, this.def.id), ' ', this.def.title),
+        tools: [this.def.practice ? h('span', { class: 'tag-practice' }, 'Practice') : null, this.pauseBtn, this.listenBtn, this.timerRing],
       }),
-      h('div', { class: 'panel' }, h('div', { class: 'frame' }, this.dots, this.pauseBtn, this.main)));
+      this.main));
     app.dataset.view = 'stage';
     app.dataset.stage = this.def.id;
   }
@@ -111,7 +115,23 @@ class Runner {
 
   renderTimer(ms) {
     this.timer.textContent = formatClock(ms);
-    this.timer.classList.toggle('low', ms <= 60000);
+    this.timerRing.style.setProperty('--used', String(Math.round((1 - ms / this.countdown.limitMs) * 1000) / 10));
+    this.timerRing.classList.toggle('low', ms <= 30000);
+    this.listenBtn.disabled = !this.lastLine(); // nothing has been said on this screen yet
+  }
+
+  /** The last line played on this screen (not the learner's own recording). */
+  lastLine() {
+    for (let k = media.log.length - 1; k >= this.logStart; k--) if (media.log[k] !== 'blob') return media.log[k];
+    return null;
+  }
+
+  /** Listen: plays the last line of this screen again (not while something is playing). */
+  listen() {
+    const id = this.lastLine();
+    if (!id || media.current || clock.paused) return;
+    this.listenBtn.classList.add('playing');
+    media.play(id, { signal: this.token?.signal }).catch(() => {}).finally(() => this.listenBtn.classList.remove('playing'));
   }
 
   start(screen = 0) {
@@ -153,10 +173,13 @@ class Runner {
     media.stop(); speech.release();
     const ac = this.token = new AbortController();
     this.i = i; this.sub = sub; this.maxSeen = Math.max(this.maxSeen, i);
+    this.logStart = media.log.length;
     store.setScreen(this.def.id, i);
     this.renderDots();
     clear(this.main);
     this.main.dataset.screen = String(i + 1);
+    delete this.main.dataset.opened; // the narrator's opening scene: once per visit to the first screen
+    this.main.classList.remove('nar-talk');
     placeChanged();
     this.main.scrollTop = 0;
     const ctx = {
@@ -228,37 +251,55 @@ class Runner {
   }
 }
 
-// ---------- learning path (the segment menu) ----------
-// Layout from DESIGN.md section 7. Every stage stays open (the specification asks for a menu of
-// all seven stages), so stops use the design's 'done', 'next' and 'open' looks: nothing is locked.
-const SWING = [-55, 55, -8]; // each stop's distance from the route's centre line
+// ---------- stages screen (the segment menu) ----------
+// Layout from DESIGN.md section 6: the list of stages on the left with a green line from the title
+// to the chosen stage and Swiftee sitting on its dot; the chosen stage's overview card on the right.
+// Every stage stays open (the specification asks for a menu of all seven stages): nothing is locked.
 let chosenStage = null;
 
 function menu() {
   app.dataset.view = 'menu';
   delete app.dataset.stage;
   const prog = STAGES.map((def) => store.stage(def.id));
-  const doneCount = prog.filter((p) => p.done).length;
   const nextIdx = prog.findIndex((p) => !p.done);
   let chosen = STAGES.findIndex((d) => d.id === chosenStage);
   if (chosen < 0) chosen = nextIdx < 0 ? 0 : nextIdx;
+  const stateOf = (i) => (prog[i].done ? 'done' : i === nextIdx ? 'next' : 'open');
 
-  // --- dark header card: segment, title, progress pips, word cards ---
-  const header = h('header', { class: 'path-header' },
-    h('p', { class: 'path-segment' }, 'Segment 7'),
-    h('h1', { class: 'path-title' }, 'Asking a Stranger for Help'),
-    h('p', { class: 'path-lede' }, 'The room list told Ananya where Room 12 is, but not how to get there. Asking someone directly is the natural next step.'),
-    h('div', { class: 'path-progress' },
-      h('span', { class: 'pips', 'aria-hidden': 'true' }, prog.map((p, i) => h('i', { class: p.done ? 'pip done' : i === nextIdx ? 'pip next' : 'pip' }))),
-      h('span', { class: 'pip-count' }, `${doneCount} of ${STAGES.length} stages done`)),
-    h('a', { class: 'words-link', href: '#/words' }, icon('book'), h('span', { class: 'words-title' }, 'Word cards')));
+  // --- left: the titles and the list of stages ---
+  const head = h('header', { class: 'path-head' },
+    h('p', { class: 'path-segment' }, 'Segment 7 · Asking a Stranger for Help'),
+    h('h1', { class: 'path-title' }, `Your ${STAGES.length} stages`),
+    h('p', { class: 'path-lede' }, 'The room list told Ananya where Room 12 is, but not how to get there. Asking someone directly is the natural next step.'));
+  const stops = STAGES.map((def, i) => {
+    const look = stateOf(i);
+    const stop = h('button', { type: 'button', class: `stop ${look}`, dataset: { stage: def.id }, 'aria-label': `Stage ${def.id}, ${def.title}${prog[i].done ? ', done' : look === 'next' ? ', up next' : ''}` },
+      h('span', { class: 'stop-no', 'aria-hidden': 'true' }, def.id),
+      h('span', { class: 'stop-dot', 'aria-hidden': 'true' }, prog[i].done ? icon('check') : null),
+      h('span', { class: 'stop-text', 'aria-hidden': 'true' },
+        h('span', { class: 'stop-name' }, def.title),
+        h('span', { class: 'stop-time' }, def.practice ? `Practice · ${def.time}` : def.time, look === 'next' ? h('span', { class: 'stop-next' }, ' · Up next') : null)));
+    stop.addEventListener('click', () => choose(i));
+    return h('li', { class: 'stop-item', dataset: { look } }, stop);
+  });
+  const line = h('span', { class: 'route-line', 'aria-hidden': 'true' });
+  const bird = h('span', { class: 'swiftee', 'aria-hidden': 'true' }, img('swiftee.base', '', 'swiftee-sit'), img('swiftee.fly', '', 'swiftee-fly'));
+  const route = h('ol', { class: 'route' }, stops);
+  const list = h('nav', { class: 'path-route', 'aria-label': 'Stages' }, line, route, bird);
+  route.addEventListener('keydown', (e) => { // arrow keys walk along the stops
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!step || !e.target.classList?.contains('stop')) return;
+    e.preventDefault();
+    const k = Math.max(0, Math.min(STAGES.length - 1, chosen + step));
+    choose(k); stops[k].querySelector('.stop').focus();
+  });
 
-  // --- white card about the chosen stage ---
+  // --- right: the overview card of the chosen stage ---
   const card = h('section', { class: 'path-card', 'aria-live': 'polite' });
   function renderCard() {
     const def = STAGES[chosen], p = prog[chosen];
     const resume = !p.done && p.started && p.screen > 0;
-    const state = p.done ? 'Done' : chosen === nextIdx ? 'Up next' : resume ? 'Started' : 'Open';
+    const state = p.done ? 'Done' : chosen === nextIdx ? 'Up next' : resume ? 'Started' : null;
     const go = h('a', { class: 'btn primary path-start', href: `#/stage/${def.id}`, dataset: { stage: def.id } },
       h('span', { class: 'stage-status' }, p.done ? 'Practise again' : resume ? `Resume at screen ${p.screen + 1} of ${def.screens}` : 'Start'));
     go.addEventListener('click', async (e) => {
@@ -268,92 +309,64 @@ function menu() {
       await raiseCover(go, `Stage ${def.id}`, def.title);
       location.hash = `#/stage/${def.id}`;
     });
-    card.className = `path-card ${p.done ? 'done' : chosen === nextIdx ? 'next' : 'open'}`;
+    card.className = `path-card ${stateOf(chosen)}`;
     card.dataset.stage = def.id;
     card.replaceChildren(
-      h('p', { class: 'card-labels' }, h('span', {}, `Stage ${def.id}`), h('span', { class: 'card-state' }, state)),
+      h('div', { class: 'card-art', 'aria-hidden': 'true' }, h('span', { class: 'card-pic' }, img(def.thumb, ''))),
+      h('p', { class: 'card-labels' }, h('span', {}, `Stage ${def.id}`), state ? h('span', { class: 'card-state' }, state) : null),
       h('h2', { class: 'card-name' }, def.title),
-      h('ul', { class: 'card-facts' }, h('li', {}, def.time), h('li', {}, `${def.screens} screens`), def.practice ? h('li', {}, 'Practice') : null),
+      h('ul', { class: 'card-facts' },
+        h('li', {}, h('b', {}, String(def.screens)), h('span', {}, 'screens')),
+        h('li', {}, h('b', {}, `${Math.round(def.limitSec / 60)} min`), h('span', {}, 'time limit')),
+        h('li', {}, h('b', {}, def.time), h('span', {}, 'to finish'))),
       h('div', { class: 'card-actions' }, go));
   }
 
-  // --- the route: a winding line of round stops ---
-  const stops = STAGES.map((def, i) => {
-    const p = prog[i];
-    const look = p.done ? 'done' : i === nextIdx ? 'next' : 'open';
-    const dx = SWING[i % 3];
-    const stop = h('button', { type: 'button', class: `stop ${look}`, dataset: { stage: def.id }, 'aria-label': `Stage ${def.id}, ${def.title}${p.done ? ', done' : ''}` },
-      h('span', { class: 'stop-no', 'aria-hidden': 'true' }, String(i + 1)),
-      p.done ? h('span', { class: 'stop-tick', 'aria-hidden': 'true' }, icon('check')) : null);
-    stop.addEventListener('click', () => choose(i, { toggle: true }));
-    return h('li', { class: `stop-item ${dx > 0 ? 'label-left' : 'label-right'}`, style: `--i:${i};--dx:${dx}`, dataset: { look } },
-      look === 'next' ? h('span', { class: 'start-flag', 'aria-hidden': 'true' }, 'Start') : null,
-      stop,
-      h('div', { class: 'stop-label', 'aria-hidden': 'true' }, h('span', { class: 'stop-stage' }, `Stage ${def.id}`), h('span', { class: 'stop-name' }, def.title), h('span', { class: 'stop-time' }, def.time)));
-  });
-  const trail = h('div', { class: 'trail', 'aria-hidden': 'true' });
-  const cardSlot = h('li', { class: 'card-slot' }); // phones: the card opens under the chosen stop
-  const route = h('ol', { class: 'route', style: `--n:${STAGES.length}` }, stops, cardSlot);
-  route.prepend(trail);
-  route.addEventListener('keydown', (e) => { // arrow keys walk along the stops
-    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-    if (!step || !e.target.classList?.contains('stop')) return;
-    e.preventDefault();
-    const k = Math.max(0, Math.min(STAGES.length - 1, chosen + step));
-    choose(k); stops[k].querySelector('.stop').focus();
-  });
-
   // --- this device: the local reset, and the install button where on-device recognition can be installed ---
-  // (How the learner will answer is said at each speaking turn, next to the mic or the typing box.)
   const install = speech.caps.stt === 'downloadable' ? button('Install on-device recognition', 'btn link small') : null;
   install?.addEventListener('click', async () => { install.disabled = true; install.textContent = 'Installing…'; await speech.installLocalPack(); menu(); });
   const reset = button('Reset saved progress on this device', 'btn link small');
   reset.addEventListener('click', () => { store.reset(); chosenStage = null; menu(); });
-  const device = h('div', { class: 'device-foot' }, reset, install);
+  const words = h('a', { class: 'words-link', href: '#/words' }, icon('book'), h('span', { class: 'words-title' }, 'Word cards'));
+  const foot = h('div', { class: 'device-foot' }, words, reset, install);
 
-  const side = h('div', { class: 'path-side' }, header, card, device);
-  const narrow = window.matchMedia('(max-width: 899px)');
-  let cardOpen = true;
-
-  /** Dotted trail through the centres of the stops; green as far as the next stage. */
-  function drawTrail() {
-    const pts = stops.map((li) => { const b = li.querySelector('.stop'); return [li.offsetLeft + b.offsetLeft + b.offsetWidth / 2, li.offsetTop + b.offsetTop + b.offsetWidth / 2]; });
-    const seg = (a, b) => `C${a[0]},${(a[1] + b[1]) / 2} ${b[0]},${(a[1] + b[1]) / 2} ${b[0]},${b[1]}`;
-    const path = (list) => (list.length < 2 ? '' : `M${list[0][0]},${list[0][1]} ` + list.slice(1).map((pt, k) => seg(list[k], pt)).join(' '));
-    const greenTo = nextIdx < 0 ? pts.length : nextIdx + 1;
-    trail.innerHTML = `<svg width="${route.offsetWidth}" height="${route.offsetHeight}"><path class="trail-all" d="${path(pts)}"/><path class="trail-done" d="${path(pts.slice(0, greenTo))}"/></svg>`;
-  }
-  function place() {
-    if (narrow.matches) {
-      cardSlot.style.setProperty('--at', String(chosen + 1));
-      cardSlot.hidden = !cardOpen;
-      if (cardOpen && card.parentElement !== cardSlot) cardSlot.append(card);
-      route.style.setProperty('--card-h', cardOpen ? `${cardSlot.offsetHeight + 40}px` : '0px');
-      stops.forEach((li, i) => li.classList.toggle('pushed', cardOpen && i > chosen));
+  /** The green line runs from the title down to the chosen stage's dot; Swiftee sits on that dot. */
+  let birdAt = null;
+  function place(fly) {
+    const dot = stops[chosen].querySelector('.stop-dot');
+    const box = list.getBoundingClientRect(), d = dot.getBoundingClientRect();
+    const x = d.left - box.left + d.width / 2, y = d.top - box.top + d.height / 2;
+    line.style.left = `${x}px`; line.style.height = `${y}px`;
+    const to = { x, y };
+    if (fly && birdAt && !motionOff(flags) && (birdAt.x !== x || birdAt.y !== y)) {
+      bird.classList.add('flying');
+      window.gsap.killTweensOf(bird);
+      window.gsap.fromTo(bird, { '--bx': `${birdAt.x}px`, '--by': `${birdAt.y}px` }, {
+        '--bx': `${x}px`, '--by': `${y}px`, duration: 0.7, ease: 'power2.inOut',
+        onComplete: () => bird.classList.remove('flying'),
+      });
     } else {
-      cardSlot.hidden = true;
-      route.style.setProperty('--card-h', '0px');
-      stops.forEach((li) => li.classList.remove('pushed'));
-      if (card.parentElement !== side) header.after(card);
+      window.gsap?.killTweensOf(bird);
+      bird.classList.remove('flying');
+      bird.style.setProperty('--bx', `${x}px`); bird.style.setProperty('--by', `${y}px`);
     }
-    drawTrail();
+    birdAt = to;
   }
-  function choose(i, { toggle = false } = {}) {
-    if (toggle && narrow.matches && i === chosen) cardOpen = !cardOpen; // phones: a second tap closes the card
-    else cardOpen = true;
+  function choose(i) {
+    const moved = i !== chosen;
     chosen = i; chosenStage = STAGES[i].id;
     stops.forEach((li, k) => li.classList.toggle('chosen', k === i));
     renderCard();
-    card.classList.remove('arrive'); void card.offsetWidth; card.classList.add('arrive');
-    place();
+    if (moved) { card.classList.remove('arrive'); void card.offsetWidth; card.classList.add('arrive'); }
+    place(moved);
   }
 
-  const panel = h('main', { class: 'panel path-panel' }, h('div', { class: 'path' }, h('nav', { class: 'path-route', 'aria-label': 'Stages' }, route), side));
-  clear(app).append(topBar({ place: h('span', { class: 'place-name' }, 'Learning path'), back: false }), panel);
+  const panel = h('main', { class: 'panel path-panel' }, h('div', { class: 'path' }, h('div', { class: 'path-left' }, head, list, foot), h('div', { class: 'path-side' }, card)));
+  clear(app).append(panel);
   document.title = 'Segment 7: Asking a Stranger for Help';
   choose(chosen);
-  const ro = new ResizeObserver(place);
-  ro.observe(route); ro.observe(card);
+  const ro = new ResizeObserver(() => place(false));
+  ro.observe(list);
   menuAbort = () => ro.disconnect();
   stops[chosen].querySelector('.stop').focus({ preventScroll: true });
 }
@@ -362,9 +375,7 @@ function wordsView() {
   app.dataset.view = 'words';
   delete app.dataset.stage;
   const main = h('main', { class: 'stage standalone', id: 'stage' });
-  clear(app).append(
-    topBar({ place: [icon('book', 'place-icon'), h('h1', { class: 'place-name' }, 'Word cards')] }),
-    h('div', { class: 'panel' }, h('div', { class: 'frame' }, main)));
+  clear(app).append(stagePanel(topBar({ title: h('h1', { class: 'place-name' }, 'Word cards') }), main));
   const ac = new AbortController();
   viewAbort = ac;
   wordCards({
