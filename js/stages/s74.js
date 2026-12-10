@@ -58,12 +58,13 @@ async function sentenceScreen(ctx, index) {
     reading = true; read.classList.add('playing');
     try { await ctx.play(s.clip); } catch { /* aborted */ } finally { reading = false; read.classList.remove('playing'); }
   });
-  left.append(h('div', { class: 'sentence-card' }, sent.el, h('div', { class: 'row between' }, h('p', { class: 'help' }, S74.highlightHelp), read)));
+  // One line above the sentence: find the clue words, and the question (review of 10 December 2026).
+  left.append(h('div', { class: 'sentence-card' }, sent.el, h('div', { class: 'row between' }, h('p', { class: 'help prompt' }, s.prompt), read)));
   const panel = bubblePanel('plain');
   right.append(panel);
   // The task is drawn first, so the narrator's picture box shows it; it cannot be used until she has finished.
   const task = choiceTask(ctx, panel, {
-    question: s.question, showKeys: true,
+    label: s.prompt, showKeys: true,
     options: s.options.map((o) => ({ key: o.key, label: o.text })),
     correct: s.correct, right: s.right, hint: () => s.hint, reveal: s.reveal,
     onOutcome: (outcome) => {
@@ -80,7 +81,6 @@ async function sentenceScreen(ctx, index) {
 // Where the clue words are in the corridor picture (picture units: 1672 x 941).
 const SPOTS = {
   walk: { x: 770, y: 842, path: 'M 742 782 C 700 700, 620 610, 548 548' }, // along the floor, towards the far end
-  doors: [{ x: 1155, y: 294 }, { x: 1468, y: 236 }],                      // on the two doors
   word: { x: 520, y: 412 },                                                 // in the middle of the passage
 };
 const at = (spot) => `left:${(spot.x / 1672 * 100).toFixed(2)}%;top:${(spot.y / 941 * 100).toFixed(2)}%`;
@@ -109,11 +109,11 @@ async function teachPopup(ctx) {
   const tag = (cls, text, spot) => h('span', { class: `pic-tag ${cls}`, style: at(spot) }, text);
   const route = h('div', { class: 'pic-route' });
   route.innerHTML = `<svg viewBox="0 0 1672 941" preserveAspectRatio="none"><defs><marker id="route-head" viewBox="0 0 10 10" markerWidth="2.6" markerHeight="2.6" refX="5" refY="5" orient="auto"><path d="M1,1 L9,5 L1,9 Z"/></marker></defs><path class="route-case" d="${SPOTS.walk.path}"/><path class="route-line" d="${SPOTS.walk.path}" marker-end="url(#route-head)"/></svg>`;
-  const walkTag = tag('t-walk', s.clues[0].toLowerCase(), SPOTS.walk);
-  const doorTags = SPOTS.doors.map((d) => tag('t-door', s.clues[1], d));
+  // Only 'corridor' is written on the picture: the clue words are already marked in the sentence
+  // (review of 10 December 2026). The arrow along the floor still shows 'walk down'.
   const wordTag = tag('t-word', s.word, SPOTS.word);
   const picture = h('figure', { class: 'clue-picture' }, img(S74.teach.image, S74.teach.imageAlt),
-    h('div', { class: 'pic-marks', 'aria-hidden': 'true' }, route, walkTag, doorTags, wordTag));
+    h('div', { class: 'pic-marks', 'aria-hidden': 'true' }, route, wordTag));
   const side = h('div', { class: 'clue-side' },
     h('ol', { class: 'steps plain' }, S74.teach.steps.map((t) => h('li', { class: 'step' }, h('span', { class: 'step-head' }, t)))));
   card.append(h('h2', {}, S74.teach.title), sent.el, h('div', { class: 'clue-layout' }, picture, side));
@@ -126,8 +126,8 @@ async function teachPopup(ctx) {
     const tl = gsap.timeline({ delay: 0.5 });
     const step = (els, marks, t) => { const f = flash(els); tl.to(f.targets, { keyframes: f.keyframes, ease: f.ease, transformOrigin: f.transformOrigin, stagger: f.stagger }, t).from(marks, { ...pop, stagger: 0.12 }, t + 0.25); };
     tl.from(picture, { opacity: 0, y: 14, duration: 0.4, ease: 'power2.out' }, 0);
-    step(walkWords, [walkTag, route], 0.6);
-    step(doorWords, doorTags, 1.7);
+    step(walkWords, [route], 0.6);
+    tl.to(doorWords, { keyframes: [{ scale: 1.14, duration: 0.22 }, { scale: 1, duration: 0.3 }], ease: 'power2.out', transformOrigin: '50% 80%', stagger: 0.06 }, 1.7);
     step(newWord, [wordTag], 2.8);
     ctx.signal.addEventListener('abort', () => tl.kill(), { once: true });
   }

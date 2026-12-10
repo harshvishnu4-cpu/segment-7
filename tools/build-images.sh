@@ -18,11 +18,16 @@ jpg "image (6).png" scene-shop-supervisor
 jpg "image (7).png" scene-bank-queue
 jpg "Railway enquiry window with train times.png" scene-railway-enquiry
 jpg "image (13).png" scene-room12-end
-jpg "image (14).png" story-ananya-leaves-room2-a
-jpg "image (15).png" story-ananya-leaves-room2-b
-jpg "image (16).png" story-meera-walks-up
-jpg "image (17).png" story-ananya-waves
-jpg "image (18).png" story-walk-together
+# 7.1 stills. The door plate marked "12", next to Room 2, contradicts the story (Ananya does not know
+# where Room 12 is; it is just past the Reception). Review of 10 December 2026: its digits are painted
+# over with the plate's own colour, leaving a blank plate. Nothing else in the pictures is changed.
+# Arguments: source, name, then the digits' box (x, y, w, h) and the plate colour, measured on the source.
+blank12() { ff -i "$S/$1" -vf "drawbox=x=${3}:y=${4}:w=${5}:h=${6}:color=0x${7}:t=fill" -q:v 3 "$O/$2.jpg"; }
+blank12 "image (14).png" story-ananya-leaves-room2-a 1137 277 34 32 035566
+blank12 "image (15).png" story-ananya-leaves-room2-b 1137 277 34 33 02576b
+blank12 "image (16).png" story-meera-walks-up 933 143 36 40 025f6d
+blank12 "image (17).png" story-ananya-waves 933 143 36 40 026576
+blank12 "image (18).png" story-walk-together 1254 127 30 36 02667b
 # The narrator, supplied separately by the project owner (not in the Drive folder). Whole picture, no crop:
 # only the flat lilac background is made transparent, so she is not shown in a card.
 node tools/cut-narrator.mjs

@@ -49,7 +49,7 @@ async function teachingCard(ctx) {
   card.append(
     h('h2', {}, c.title),
     stepList(c.steps),
-    h('p', { class: 'then-line' }, h('span', { class: 'step-head' }, c.then.head), ' ', quote(c.then.quote)));
+    h('p', { class: 'then-line' }, h('span', { class: 'step-head' }, c.then.head), c.then.quote ? [' ', quote(c.then.quote)] : null));
   ctx.root.append(h('div', { class: 'center-stage' }, card));
   await continueButton(ctx, card, 'Continue', { after: narrate(ctx, 's71.n.teach').catch(() => {}) });
 }
@@ -78,8 +78,10 @@ async function fullRun(ctx) {
   }
 
   sb.show('open');
+  panel.replaceChildren(heading);
+  await narrate(ctx, R.watch).catch(() => {}); // 'Watch. The video stops when it is your turn.'
   for (let k = 0; k < 4; k++) {
-    panel.replaceChildren(heading, h('p', { class: 'instruction quiet' }, 'Watch. The video stops when it is your turn.'));
+    panel.replaceChildren(heading);
     await sb.play(lead[k], { ananya: 'skip' });
     await takeTurn(k);
   }

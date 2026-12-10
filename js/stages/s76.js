@@ -141,9 +141,9 @@ function contextOf(toks, i) {
 async function teach(ctx) {
   const card = bubblePanel('teaching');
   card.classList.add('teach-card', 'wide', 'popup');
-  card.append(img(S76.teach.image, S76.teach.imageAlt, 'joining-art'),
-    h('ul', { class: 'join-rows' }, S76.teach.rows.map((r) => h('li', { class: `join-row j-${r.word}` },
-      h('span', { class: `join-chip j-${r.word}` }, r.word), h('span', { class: 'join-does' }, '= ' + r.does + ':'), h('span', { class: 'quote' }, `‘${r.example}’`)))));
+  card.append(h('ul', { class: 'join-rows' }, S76.teach.rows.map((r) => h('li', { class: `join-row j-${r.word}` },
+    h('span', { class: `join-sign j-${r.word}`, role: 'img', 'aria-label': r.signLabel }, r.sign),
+    h('span', { class: `join-chip j-${r.word}` }, r.word), h('span', { class: 'join-does' }, '= ' + r.does + ':'), h('span', { class: 'quote' }, `‘${r.example}’`)))));
   ctx.root.append(h('div', { class: 'center-stage' }, card));
   await continueButton(ctx, card, 'Continue', { after: narrate(ctx, 's76.n.teach').catch(() => {}) });
 }
@@ -189,8 +189,9 @@ async function answerCard(ctx, k) {
     check: card.check,
     models: card.models, modelTexts: card.modelTexts, orClip: 'common.orShort', orText: 'Or:',
     labels: { hear: '▶ Hear what you said', next: 'Next' },
-    // After the retry, if a ✗ is still there, the reason. Then the line before the model.
-    summary: ({ ok, canRetry }) => [...(!ok && !canRetry ? [card.reason] : []), S76.task2.beforeModel],
+    // After the retry, if a ✗ is still there, the reason. (The line before the models was removed:
+    // the 'Good ways to say it' button says the same, review of 10 December 2026.)
+    summary: ({ ok, canRetry }) => (!ok && !canRetry ? [card.reason] : []),
   });
 }
 

@@ -183,6 +183,12 @@ body > .overlay { position: fixed; z-index: 90; }
 .feedback.tone-info { background: var(--fix-soft); color: #7A4A0B; }
 .feedback.tone-note { background: var(--note); color: var(--text); }
 .check-mark { flex: none; font-size: max(18px, calc(var(--u) * 2.14)); }
+/* 7.5 Parts B and C: the checks as ticked boxes, then one tip */
+.checks.checklist { gap: max(4px, calc(var(--u) * .45)); }
+.checklist .check { align-items: center; padding: max(5px, calc(var(--u) * .6)) max(10px, calc(var(--u) * 1.1)); background: none; color: var(--text); font-weight: 600; }
+.checklist .check.todo { color: var(--muted); }
+.box-mark { flex: none; width: max(22px, calc(var(--u) * 2.4)); aspect-ratio: 1; display: grid; place-items: center; border-radius: max(6px, calc(var(--u) * .6)); border: 2px solid #C4CAD4; background: #fff; color: #fff; font-size: max(14px, calc(var(--u) * 1.5)); }
+.check.ok .box-mark { border-color: var(--good); background: var(--good); }
 .feedback .check-mark { width: 1.45em; height: 1.45em; display: grid; place-items: center; border-radius: 50%; font-size: max(15px, calc(var(--u) * 1.7)); }
 .feedback.tone-ok .check-mark { background: var(--good); color: #fff; }
 .feedback:is(.tone-better, .tone-info) .check-mark { background: #F6C55A; color: #5B3A05; }
@@ -294,6 +300,16 @@ body > .overlay { position: fixed; z-index: 90; }
 .card-option.tried .option-mark { color: var(--fix); }
 .card-option:disabled:not(.right):not(.tried) { color: var(--muted); }
 .options.numbers { grid-template-columns: repeat(3, 1fr); gap: max(8px, calc(var(--u) * 1)); }
+/* small word cards (7.5 Part A): one place word each, under the sentence with the gap */
+.options.words { grid-template-columns: repeat(3, 1fr); gap: max(8px, calc(var(--u) * 1)); }
+.options.words .card-option { position: relative; flex-direction: column; justify-content: center; gap: max(3px, calc(var(--u) * .4)); min-height: max(60px, calc(var(--u) * 7)); padding: max(6px, calc(var(--u) * .7)) max(4px, calc(var(--u) * .5)); text-align: center; }
+.options.words .option-key { width: max(24px, calc(var(--u) * 2.6)); font-size: .85em; }
+.options.words .option-text { flex: none; font-weight: 700; line-height: 1.15; }
+.options.words .option-mark { position: absolute; top: max(4px, calc(var(--u) * .5)); right: max(6px, calc(var(--u) * .7)); font-size: max(14px, calc(var(--u) * 1.5)); }
+.gap-sentence { padding: max(9px, calc(var(--u) * 1.1)) max(12px, calc(var(--u) * 1.4)); border-radius: var(--r-small); background: var(--panel); font: 500 max(15px, calc(var(--u) * 1.85))/1.5 var(--font); }
+.gap-word { display: inline-block; min-width: 5.6em; padding: 0 .3em; border-bottom: 2.5px dashed var(--accent); text-align: center; font-weight: 800; line-height: 1.25; }
+.gap-word.right { border-bottom-style: solid; border-color: var(--good); color: var(--good); }
+.gap-word.tried { border-bottom-style: solid; border-color: var(--fix); color: var(--fix); text-decoration: line-through; text-decoration-thickness: .08em; }
 .options.numbers .card-option { flex-direction: column; justify-content: center; gap: 2px; min-height: max(56px, calc(var(--u) * 6.2)); padding: 3px; border-radius: max(12px, calc(var(--u) * 1.29)); font: 700 max(22px, calc(var(--u) * 2.8))/1.1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; text-align: center; }
 .options.numbers .option-text { flex: none; }
 .options.numbers .option-mark { font-size: max(14px, calc(var(--u) * 1.3)); }
@@ -503,9 +519,11 @@ body > .overlay { position: fixed; z-index: 90; }
 .join-chip.j-and { background: var(--and); } .join-chip.j-but { background: var(--but); } .join-chip.j-because { background: var(--because); }
 .joining-art { align-self: center; width: min(100%, calc(var(--u) * 38)); max-height: 32cqh; object-fit: contain; }
 .join-rows { display: grid; gap: max(6px, calc(var(--u) * .7)); }
-.join-row { display: grid; grid-template-columns: max(84px, calc(var(--u) * 9)) max(84px, calc(var(--u) * 10)) 1fr; gap: max(8px, calc(var(--u) * 1)); align-items: center; padding: max(7px, calc(var(--u) * .8)) max(12px, calc(var(--u) * 1.3)); border: 2px solid; border-radius: max(14px, calc(var(--u) * 1.57)); font: 400 max(14px, calc(var(--u) * 1.6))/1.3 var(--font); }
+.join-row { display: grid; grid-template-columns: max(44px, calc(var(--u) * 5)) max(84px, calc(var(--u) * 9)) max(84px, calc(var(--u) * 10)) 1fr; gap: max(8px, calc(var(--u) * 1)); align-items: center; padding: max(7px, calc(var(--u) * .8)) max(12px, calc(var(--u) * 1.3)); border: 2px solid; border-radius: max(14px, calc(var(--u) * 1.57)); font: 400 max(14px, calc(var(--u) * 1.6))/1.3 var(--font); }
 .join-row.j-and { background: var(--and-soft); border-color: var(--and); } .join-row.j-but { background: var(--but-soft); border-color: var(--but); } .join-row.j-because { background: var(--because-soft); border-color: var(--because); }
 .join-does { font-weight: 700; }
+.join-sign { justify-self: start; min-width: max(40px, calc(var(--u) * 4.4)); height: max(34px, calc(var(--u) * 3.8)); padding: 0 .35em; display: grid; place-items: center; border-radius: max(10px, calc(var(--u) * 1)); background: #fff; font: 800 max(20px, calc(var(--u) * 2.4))/1 var(--font); }
+.join-sign.j-and { color: var(--and); } .join-sign.j-but { color: var(--but); } .join-sign.j-because { color: var(--because); font-size: max(14px, calc(var(--u) * 1.6)); }
 .idea-cards { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: max(7px, calc(var(--u) * .8)); border-radius: max(14px, calc(var(--u) * 1.57)); }
 .idea-card { padding: max(8px, calc(var(--u) * 1.07)) max(10px, calc(var(--u) * 1.5)); background: #fff; border-radius: max(14px, calc(var(--u) * 1.57)); box-shadow: var(--soft); font: 600 max(16px, calc(var(--u) * 2.1))/1.25 var(--title); letter-spacing: -.012em; }
 /* 7.6 answers: one calm column. The task, then a short conversation (Sana asks on the left, Ananya's
@@ -548,6 +566,7 @@ body > .overlay { position: fixed; z-index: 90; }
 .sentence-card { width: 100%; height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: center; column-gap: max(10px, calc(var(--u) * 2)); }
 .sentence-card > .row { display: contents; }
 .sentence-card .help { grid-column: 1 / -1; grid-row: 1; text-align: center; }
+.sentence-card .help.prompt { font: 650 max(17px, calc(var(--u) * 2.1))/1.3 var(--font); color: var(--text); } /* the one instruction line: find the clue words, and the question */
 .sentence-card .read-btn { grid-column: 1; grid-row: 2; }
 .sentence-card > .sentence { grid-column: 2; grid-row: 2; max-width: calc(var(--u) * 74); }
 .sentence { font: 500 max(19px, calc(var(--u) * 3.7))/1.5 var(--title); letter-spacing: -.015em; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -676,6 +695,7 @@ span.word { cursor: default; }
 .path-left { display: flex; flex-direction: column; gap: 22px; padding: 14px 0 6px 12px; }
 .path-segment { font: 600 14px/18px var(--font); color: #9AA0AE; }
 .path-title { margin-top: 2px; font: 800 34px/1.08 var(--font); letter-spacing: -.035em; color: var(--text); text-wrap: balance; }
+.path-lede { margin-top: 8px; font: 500 16px/22px var(--font); color: var(--body); }
 .path-count { margin: 0 0 14px 44px; font: 700 21px/1.2 var(--font); letter-spacing: -.02em; color: #4A5068; }
 .path-route { position: relative; --dot: 18px; --col: 26px; }
 /* the grey line through every dot, and the green hook from the heading to the chosen dot */
@@ -837,7 +857,7 @@ span.word { cursor: default; }
   .idea-cards.joined { flex-direction: column; }
   .answer-reply { width: auto; max-width: 100%; justify-self: stretch; }
   .ask { max-width: 100%; }
-  .join-row { grid-template-columns: auto 1fr; } .join-row .quote { grid-column: 1 / -1; }
+  .join-row { grid-template-columns: auto auto 1fr; } .join-row .quote { grid-column: 1 / -1; }
   .step { grid-template-columns: auto 1fr; } .step-icon { display: none; }
   .end-card { display: grid; grid-template-rows: auto minmax(0, 1fr); background: #fff; }
   .end-card .scene { position: relative; inset: auto; aspect-ratio: 16 / 9; }

@@ -26,7 +26,7 @@ export const VOICES = {
   ananya: { voice: 'Tara', pitch: 1.08, rate: 165 },
   meera: { voice: 'Lekha', pitch: 1.03, rate: 165 },
   sana: { voice: 'Tara', pitch: 1.15, rate: 172 },
-  chemist: { voice: 'Lekha', pitch: 0.95, rate: 165 },
+  chemist: { voice: 'Aman', pitch: 0.88, rate: 165 }, // drawn as a man: a male voice since the review of 10 December 2026
   bankclerk: { voice: 'Tara', pitch: 0.93, rate: 165 },
   receptionist: { voice: 'Lekha', pitch: 1.08, rate: 160 },
   neighbour: { voice: 'Lekha', pitch: 0.88, rate: 148 },

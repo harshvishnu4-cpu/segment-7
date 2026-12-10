@@ -8,6 +8,7 @@ import { launch, open, step, expect, results, BASE } from './helpers.mjs';
 import { S71 } from '../../js/content/s71.js';
 import { S72 } from '../../js/content/s72.js';
 import { S73 } from '../../js/content/s73.js';
+import { S74 } from '../../js/content/s74.js';
 import { S75 } from '../../js/content/s75.js';
 import { S76 } from '../../js/content/s76.js';
 import { S77 } from '../../js/content/s77.js';
@@ -109,7 +110,7 @@ await step('7.1: three coached turns, teaching card, four uncoached turns with d
     await click(p, 'Continue');
   }
   await waitScreen(p, 4);
-  expect((await text(p, '.teach-card')).includes('Asking a stranger: 3 steps'), 'teaching card after the 3 stops');
+  expect((await text(p, '.teach-card')).includes('Asking a stranger: three steps'), 'teaching card after the three stops');
   expect(await p.locator('.teach-card .step').count() === 3, '3 numbered steps');
   await shot(p, '7.1-teaching-card.png');
   await click(p, 'Continue');
@@ -147,7 +148,7 @@ await step('7.1: silence, then second silence plays the model and the video goes
   await say(p, 'Where is Room 12?');
   await p.waitForSelector('.heard .checks');
   expect(await marks(p) === '✗✓✓', 'example "Where is Room 12?"');
-  expect((await text(p, '.check.better .check-text')).startsWith('This could be better: start with ‘Excuse me’') && await p.locator('.check.better .check-mark svg').count() === 1 && (await p.locator('.check.better .sr-only').textContent()).includes('To improve'), 'amber line has text and an icon, not colour alone');
+  expect((await text(p, '.check.better .check-text')) === 'Start with ‘Excuse me’ as she is a stranger.' && await p.locator('.check.better .check-mark svg').count() === 1 && (await p.locator('.check.better .sr-only').textContent()).includes('To improve'), 'amber line has text and an icon, not colour alone');
   await click(p, 'Try again'); // a silence did not use up the retry
   await say(p, 'Excuse me, where is Room 12?');
   await p.waitForSelector('.heard .checks');
@@ -184,12 +185,12 @@ await step('7.2: fast audio once (no replay), skip still unlocks slow, hint rule
   expect((await text(p, '.choice-feedback')).includes('Listen to the slow version again. Count the days.'), 'hint after first wrong');
   expect(await btn(p, 'Continue').count() === 0, 'not finished after one wrong');
   await p.locator('.card-option[data-key="7"]').click();
-  await p.waitForFunction(() => document.querySelector('.choice-feedback')?.textContent.includes('It is 5. She said, ‘For five days.’'));
+  await p.waitForFunction(() => document.querySelector('.choice-feedback')?.textContent.includes('It is five. He said, ‘For five days.’'));
   await shot(p, '7.2-sceneA-answer.png');
   await click(p, 'Continue');
   await waitScreen(p, 4);
   const card = await text(p, '.teach-card');
-  expect(card.includes('3 ways to ask') && card.includes('You did this.') && card.includes('Sorry, how many days?'), 'teaching card after Scene A');
+  expect(card.includes('Three ways to ask') && card.includes('You did this.') && card.includes('Sorry, how many days?'), 'teaching card after Scene A');
   await shot(p, '7.2-teaching-card.png');
   await click(p, 'Continue');
   await waitScreen(p, 5);
@@ -286,12 +287,14 @@ await step('7.4: five questions with highlight + hint rule, pop-up after Sentenc
   await p.mouse.move(a.x + 4, a.y + a.height / 2); await p.mouse.down();
   await p.mouse.move(b.x + b.width - 4, b.y + b.height / 2, { steps: 8 }); await p.mouse.up();
   expect(await p.locator('.sentence .word.marked').count() >= 3, 'drag highlights several words');
-  await p.locator('.card-option[data-key="b"]').click();
+  expect((await text(p, '.sentence-card .help')) === 'Find the clue words. What does ‘corridor’ mean?' && await p.locator('.question').count() === 0, 'one line above the sentence, none under it');
+  expect((await p.locator('.option-key').allTextContents()).join('') === 'ABC', 'options labelled A, B and C');
+  await p.locator('.card-option[data-key="a"]').click();
   await p.waitForSelector('.sentence.glow-clues');
-  expect((await text(p, '.choice-feedback')).includes('Look at the glowing words. They help you understand the word ‘corridor’: ‘walk down’, ‘door’.'), 'hint + glow after first wrong');
+  expect((await text(p, '.choice-feedback')).includes('Look at the glowing words: ‘walk down’, ‘door’.'), 'hint + glow after first wrong');
   await shot(p, '7.4-sentence1-hint.png');
   await p.locator('.card-option[data-key="c"]').click();
-  await p.waitForFunction(() => document.querySelector('.choice-feedback')?.textContent.includes('The answer is (a): a long passage inside a building.'));
+  await p.waitForFunction(() => document.querySelector('.choice-feedback')?.textContent.includes('It is B: a long passage inside a building.'));
   await click(p, 'Next');
   await waitScreen(p, 2);
   await p.waitForSelector('.clue-picture img');
@@ -306,13 +309,13 @@ await step('7.4: five questions with highlight + hint rule, pop-up after Sentenc
       words: [...document.querySelectorAll('.clue-sentence .clue-walk')].map((w) => w.textContent).join(' ') + '|' + [...document.querySelectorAll('.clue-sentence .clue-door')].map((w) => w.textContent).join(' '),
     };
   });
-  expect(pop.title === 'Use the words around the word.' && pop.share >= 55 && pop.whole && pop.tags === 'walk down|door|door|corridor' && pop.allInside && pop.route && pop.words === 'Walk down|door',
-    'teaching pop-up: a large, whole picture with both clue phrases and the new word marked on it: ' + JSON.stringify(pop));
+  expect(pop.title === 'Use the words around the word.' && pop.share >= 55 && pop.whole && pop.tags === 'corridor' && pop.allInside && pop.route && pop.words === 'Walk down|door',
+    'teaching pop-up: a large, whole picture; only ‘corridor’ is written on it, the clue words are marked in the sentence: ' + JSON.stringify(pop));
   await shot(p, '7.4-teaching-popup.png');
   await click(p, 'Next');
   for (let n = 3; n <= 6; n++) {
     await waitScreen(p, n);
-    await p.locator('.card-option[data-key="a"]').click();
+    await p.locator(`.card-option[data-key="${S74.sentences[n - 2].correct}"]`).click();
     await p.waitForSelector('.feedback.tone-ok');
     expect(await p.locator('.sentence.show-clues').count() === 1, 'clue words shown after the answer');
     await click(p, 'Next');
@@ -339,16 +342,20 @@ await step('7.4: five questions with highlight + hint rule, pop-up after Sentenc
 await step('7.5: branching call with conditional faces, checklist, map relations in Parts B and C', async () => {
   const s = await enter(browser, '7.5'); const p = s.page;
   await p.waitForSelector('.card-option');
-  expect(await p.locator('.card-option u.place-word').count() === 3, 'place word underlined in every card');
+  expect((await text(p, '.gap-sentence')).startsWith('“The vegetable market. My house is') && (await p.locator('.options.words .option-text').allTextContents()).join('|') === 'across from|just past|behind', 'the reply once, with a gap, and three small word cards');
+  expect(await p.locator('.situation').count() === 0, 'no card at the top');
+  expect((await p.locator('.call-face img').getAttribute('src')).includes('happy') && (await text(p, '.task-top')).includes('Look at the map'), 'a normal face, and the instruction, before the learner answers');
   await p.locator('.card-option[data-key="a"]').click();
   await p.waitForSelector('text=Try again');
-  expect((await text(p, '.choice-feedback')).includes('Look at the map. Your house is not across from the temple. Which place word shows where it is?'), 'hint names the tapped place word');
+  expect((await text(p, '.choice-feedback')).includes('Your house is not across from the temple. Look at the map again.'), 'hint names the tapped place word');
+  expect(await p.locator('.task-top .instruction').count() === 0, 'after answering, the instruction is gone');
   expect((await p.locator('.call-face img').getAttribute('src')).includes('confused'), 'wrong reply: confused face');
   expect((await p.evaluate(() => window.__seg7.media.log)).includes('s75.a.wrong.across'), 'his wrong reply uses the tapped place word');
   await shot(p, '7.5-partA-wrong.png');
   await click(p, 'Try again');
   await p.locator('.card-option[data-key="b"]').click();
-  await p.waitForFunction(() => document.querySelector('.choice-feedback')?.textContent.includes('Yes. You said the key word, ‘vegetable market’'));
+  await p.waitForFunction(() => document.querySelector('.choice-feedback')?.textContent.includes('Yes. Your house is just past the temple.'));
+  expect((await text(p, '.gap-word')) === 'just past', 'the right word fills the gap');
   await btn(p, 'Continue').waitFor();
   expect((await p.locator('.call-face img').getAttribute('src')).includes('happy'), 'right reply: happy face');
   await click(p, 'Continue');
@@ -363,7 +370,9 @@ await step('7.5: branching call with conditional faces, checklist, map relations
   await say(p, 'The phone charger in front of the counter.');
   await p.waitForSelector('.heard .checks');
   expect(await marks(p) === '✓✗✗', 'part B: contradiction flagged');
-  expect((await text(p, '.heard')).includes('The charger is not in front of the counter.') && (await text(p, '.heard')).includes('Try again. Use the tip above.'), 'mismatch reason + retry line');
+  expect(await p.locator('.heard .checks.checklist .box-mark').count() === 3 && (await p.locator('.heard .check-text').allTextContents()).join('|') === S75.partB.check('').map((l) => l.label).join('|'), 'a checklist: three named parts with boxes');
+  expect((await text(p, '.heard')).includes('Look again: it is behind the counter, in front of the red box.') && (await text(p, '.heard')).includes('Try again. Use the tip.'), 'one tip for the empty line + retry line');
+  expect(await p.locator('.heard .feedback.tone-better').count() === 1, 'one tip only, for the first empty line');
   await click(p, 'Try again');
   await say(p, S75.partB.modelTexts[1]);
   await p.waitForSelector('.heard .checks');
@@ -404,19 +413,19 @@ await step('7.6: find 4 joining words (hint, then reveal), tag each occurrence o
   expect(await p.locator('.tag-row').count() === 4, 'four occurrences, each with its own tags');
   const tag = (row, name) => p.locator('.tag-row').nth(row).locator(`.tag-btn[data-tag="${name}"]`).click();
   await tag(0, 'different');
-  expect((await p.locator('.tag-row').nth(0).innerText()).includes('Yes. Different: she was there at eight, but the bus was late.'), 'but = different');
+  expect((await p.locator('.tag-row').nth(0).innerText()).includes('Yes. Different: the bus was late.'), 'but = different');
   await tag(1, 'reason');
-  expect((await p.locator('.tag-row').nth(1).innerText()).includes('Ask: is it one more thing, a different idea, or a reason?'), 'tag hint');
+  expect((await p.locator('.tag-row').nth(1).innerText()).includes('Is it one more thing, a different idea or a reason?'), 'tag hint');
   expect(await p.locator('.tag-row.done').count() === 1, 'occurrences are independent');
   await tag(1, 'add');
   await tag(2, 'add'); await tag(2, 'different');
-  expect((await p.locator('.tag-row').nth(2).innerText()).includes('It is ‘reason’. Reason: why did she take an auto? Because she did not want to be late.'), 'second wrong: answer + reason');
+  expect((await p.locator('.tag-row').nth(2).innerText()).includes('It is ‘reason’. Reason: she did not want to be late.'), 'second wrong: answer + reason');
   expect(await btn(p, 'Continue').count() === 0, 'the 4th occurrence still needs its own tag');
   await tag(3, 'add');
   await shot(p, '7.6-task1-tags.png');
   await click(p, 'Continue');
   await waitScreen(p, 2);
-  expect(await p.locator('.join-row').count() === 3, 'teaching pop-up: and, but, because');
+  expect(await p.locator('.join-row').count() === 3 && await p.locator('.teach-card img').count() === 0 && (await p.locator('.join-sign').allTextContents()).join(' ') === '+ ↔ Why?', 'teaching pop-up: and, but, because, each row starting with its sign; no picture above');
   await shot(p, '7.6-teaching-popup.png');
   await click(p, 'Continue');
   for (let k = 0; k < 3; k++) {
@@ -426,7 +435,7 @@ await step('7.6: find 4 joining words (hint, then reveal), tag each occurrence o
     if (k === 0) {
       await say(p, 'I went to Room number 2, and it was the wrong room.');
       await p.waitForSelector('.heard .checks');
-      expect(await marks(p) === '✗✓' && (await text(p, '.heard')).includes('‘and’ does not fit here.'), 'wrong joining word explained');
+      expect(await marks(p) === '✗✓' && (await text(p, '.heard')).includes('‘and’ does not fit.'), 'wrong joining word explained');
       await click(p, 'Try again');
       await say(p, 'I went to Room number 2, and it was the wrong room.');
       await p.waitForSelector('.heard .checks');
@@ -652,7 +661,7 @@ await step('header (DESIGN.md): back, dots, title, Practice, pause, listen and t
 
 await step('navigation: dots go back to seen screens, progress resumes after reload, local reset', async () => {
   const s = await enter(browser, '7.4'); const p = s.page;
-  await p.locator('.card-option[data-key="a"]').click(); await click(p, 'Next');
+  await p.locator('.card-option[data-key="b"]').click(); await click(p, 'Next');
   await waitScreen(p, 2); await click(p, 'Next'); await waitScreen(p, 3);
   expect(await p.locator('.dot').nth(4).isDisabled(), 'cannot jump ahead');
   await p.locator('.dot').nth(0).click();

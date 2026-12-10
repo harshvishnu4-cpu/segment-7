@@ -66,6 +66,20 @@ export function checkList(lines) {
 }
 
 /**
+ * The checks as a short checklist (7.5 Parts B and C): a box that is ticked when the learner said
+ * that part and stays empty when they did not, with the part's name; then one short tip, for the
+ * first part that is still empty. Lines carry `label` and `tip` (see js/content/s75.js).
+ */
+export function checkBoxes(lines) {
+  const list = h('ul', { class: 'checks checklist' }, lines.map((l) => h('li', { class: l.ok ? 'check ok' : 'check todo', dataset: { ok: l.ok ? '1' : '0' } },
+    h('span', { class: 'box-mark', 'aria-hidden': 'true' }, l.ok ? icon('check') : null),
+    h('span', { class: 'sr-only' }, l.ok ? 'Done: ' : 'Not yet: '),
+    h('span', { class: 'check-text' }, l.label ?? l.text))));
+  const missing = lines.find((l) => !l.ok);
+  return [list, missing ? feedback(missing.tip ?? missing.text, 'better') : null];
+}
+
+/**
  * One feedback line (DESIGN.md's feedback bar): 'ok' green with a tick; 'better' (not quite) and
  * 'info' (here it is) yellow with a bulb; 'note' a plain line.
  */

@@ -28,7 +28,8 @@ async function replyScreen(ctx, k) {
   const circles = Object.entries(S77.checklist).map(([key, label]) => h('li', { class: 'live', dataset: { key } }, h('span', { class: 'live-dot', 'aria-hidden': 'true' }), h('span', {}, label), h('span', { class: 'sr-only live-state' }, ': not yet')));
   const sendMsg = h('p', { class: 'send-msg', 'aria-live': 'polite' });
   const compose = h('div', { class: 'compose' }, h('div', { class: 'compose-row' }, box, send), h('ul', { class: 'live-list', 'aria-label': 'Checklist' }, circles), sendMsg);
-  const task = h('div', { class: 'reply-task' }, ideas, h('p', { class: 'instruction' }, S77.instruction));
+  // The instruction is shown with the first reply only (review of 10 December 2026).
+  const task = h('div', { class: 'reply-task' }, ideas, k === 0 ? h('p', { class: 'instruction' }, S77.instruction) : null);
   const chat = h('section', { class: 'chat' },
     h('header', { class: 'chat-head' }, icon('back', 'chat-back'), h('span', { class: 'msg-avatar' }, img('sana.avatar', '')), h('span', { class: 'chat-name' }, S77.contact)),
     h('div', { class: 'chat-scroll' }, thread, task), compose);

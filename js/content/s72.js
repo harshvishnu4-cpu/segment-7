@@ -8,24 +8,24 @@ const isQuestion = (n, raw) => startsWithAny(raw, QUESTION_OPENERS) || hasAny(n,
 const K = {
   slowly: (who) => (n) => line(hasAny(n, ['slowly', 'slow', 'slower']),
     `You asked ${who} to speak slowly.`,
-    `This could be better: say ‘slowly’, because then ${who === 'her' ? 'she' : 'he'} knows what to change.`),
+    `Say ‘slowly’. Then ${who === 'her' ? 'she' : 'he'} knows what to change.`),
   again: (n) => line(hasAny(n, AGAIN),
     'You asked him to say it again.',
-    'This could be better: say ‘repeat that’ or ‘say that again’, because then he knows you missed everything.'),
+    'Say ‘repeat that’ or ‘say that again’.'),
   counter: (n) => line(hasAny(n, ['counter', 'counters']),
     'You asked about the counter.',
-    'This could be better: name the part you missed, ‘which counter?’, because then she says only that part again.'),
+    'Ask for the part you missed: ‘Which counter?’'),
   questionWord: (n) => line(hasAny(n, ['which', 'what']),
     'You used a question word (which / what).',
-    'This could be better: use a question word, ‘which’ or ‘what’, because then she knows you are asking for one part.'),
+    'Use a question word: ‘which’ or ‘what’.'),
   anyWay: (n) => line(hasAny(n, ['slowly', 'slow', 'slower', ...AGAIN, 'which', 'what', 'platform']),
     'You asked again, slowly or for one part.',
-    'This could be better: ask in one of the three ways, ‘slowly’, ‘repeat that’ or ‘which platform?’, because then he knows what you need.'),
+    'Ask in one of the three ways, like ‘Which platform?’'),
   polite: (n) => politeLine(n, POLITE,
-    'This could be better: add ‘Sorry’ or ‘please’, because it sounds polite to a busy person.'),
+    'Add ‘Sorry’ or ‘please’. It sounds polite.'),
   question: (n, raw) => line(isQuestion(n, raw),
     'You asked it as a question.',
-    'This could be better: ask it as a question, ‘Could you please …?’, because a question sounds kind. ‘Slowly’ alone sounds like an order.'),
+    'Ask it as a question: ‘Could you please …?’ It sounds kind.'),
 };
 const run = (fns) => (raw) => { const n = normalize(raw); return fns.map((f) => f(n, raw)); };
 
@@ -39,7 +39,7 @@ export const S72 = {
   silent1: 'I did not hear you. Tap the mic and try again.',
   silent2: 'That is fine. Listen to two good ways to say it.',
   card: {
-    title: '3 ways to ask',
+    title: 'Three ways to ask',
     ways: [
       { image: 'bubble.slowly', alt: 'A tortoise: slowly', head: 'Too fast?', quote: 'Sorry, could you please speak a bit slowly?', tag: 'You did this.' },
       { image: 'bubble.again', alt: 'A circular arrow: again', head: 'Missed everything?', quote: 'Sorry, could you please repeat that?' },
@@ -50,15 +50,15 @@ export const S72 = {
     A: {
       image: 'scene.chemist', alt: 'A chemist behind a glass counter, holding a medicine strip',
       speaker: 'Chemist', fast: 's72.a.fast', slow: 's72.a.slow',
-      instruction: 'She spoke too fast. Ask her to speak slowly. Be polite.',
-      check: run([K.slowly('her'), K.polite, K.question]),
+      instruction: 'He spoke too fast. Ask him to speak slowly. Be polite.', // the chemist is drawn as a man (review of 10 December 2026)
+      check: run([K.slowly('him'), K.polite, K.question]),
       models: ['s72.a.m1', 's72.a.m2'],
       modelTexts: ['Sorry, could you please speak a bit slowly?', 'Excuse me, can you say that slowly, please?'],
       answer: {
         question: 'How many days?', options: ['3', '5', '7'], correct: '5',
         right: 'Yes, five days.',
         hint: { 3: 'Listen to the slow version again. Count the days.', 7: 'Listen to the slow version again. Count the days.' },
-        reveal: 'It is 5. She said, ‘For five days.’',
+        reveal: 'It is five. He said, ‘For five days.’',
       },
     },
     B: {
@@ -86,7 +86,7 @@ export const S72 = {
         question: 'Which counter?', options: ['4', '14', '40'], correct: '4',
         right: 'Yes, counter four.',
         hint: { 14: 'Four, not fourteen or forty. Listen to the end of the number.', 40: 'Four, not fourteen or forty. Listen to the end of the number.' },
-        reveal: 'It is 4. She said, ‘Go to counter four.’',
+        reveal: 'It is four. She said, ‘Go to counter four.’',
       },
     },
     D: {
@@ -100,7 +100,7 @@ export const S72 = {
         question: 'Which platform?', options: ['3', '4', '13'], correct: '3',
         right: 'Yes, platform three.',
         hint: { 4: 'Four-forty is the time. Which platform?', 13: 'Three, not thirteen. Listen again.' },
-        reveal: 'It is 3. He said, ‘Platform three.’',
+        reveal: 'It is three. He said, ‘Platform three.’',
       },
     },
   },

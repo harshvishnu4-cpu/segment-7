@@ -56,7 +56,7 @@ test('7.6: four joining-word occurrences, tagged independently', () => {
   assert.deepEqual(t.map((x) => x.tag), ['different', 'add', 'reason', 'add']);
   assert.equal(new Set(t.map((x) => x.i)).size, 4);
   assert.deepEqual(t.map((x) => x.sentence), [1, 2, 3, 4]);
-  assert.equal(S76.task1.tagReveal('because'), 'It is ‘reason’. Reason: why did she take an auto? Because she did not want to be late.');
+  assert.equal(S76.task1.tagReveal('because'), 'It is ‘reason’. Reason: she did not want to be late.');
 });
 
 test('7.6 find: all found / hint then reveal', () => {

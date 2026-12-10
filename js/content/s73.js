@@ -2,30 +2,30 @@
 import { normalize, tokens, has, hasAny, startsWithAny, checkRelation, relationsTo, politeLine, line, QUESTION_OPENERS, SAY_AGAIN, THANKS } from '../core/checks.js';
 
 const run = (fns) => (raw) => { const n = normalize(raw); return fns.map((f) => f(n, raw)); };
-const thanks = (okText) => (n) => line(hasAny(n, THANKS), okText, 'This could be better: say ‘Thank you’, because she helped you.');
-const polite = (pron) => (n) => politeLine(n, ['sorry', 'please'], `This could be better: add ‘Sorry’ or ‘please’, because ${pron} is helping you.`);
+const thanks = (okText) => (n) => line(hasAny(n, THANKS), okText, 'Say ‘Thank you’. She helped you.');
+const polite = () => (n) => politeLine(n, ['sorry', 'please'], 'Add ‘Sorry’ or ‘please’. It sounds polite.');
 
 // ----- Call A -----
 const NUMBER = /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/;
 const A = {
   time: (n) => line(hasAny(n, ['time', 'when']),
     'You asked for the time.',
-    'This could be better: say ‘what time’, because the time is the part you missed.'),
+    'Ask for the time: ‘What time?’'),
   again: (n) => line(hasAny(n, SAY_AGAIN),
     'You asked her to say it again (repeat / again).',
-    'This could be better: add ‘Could you please repeat that?’, because it tells her clearly to say the time again.'),
+    'Add ‘Could you please repeat that?’'),
   day: (n) => {
     if (has(n, 'thursday')) return { ok: true, text: 'You said the day: Thursday.' };
     const other = ['monday', 'tuesday', 'wednesday', 'friday', 'saturday', 'sunday'].find((d) => has(n, d));
-    if (other) return { ok: false, text: 'She said ‘Thursday’. Say the day she said, because the day must be exact.' };
-    return { ok: false, text: 'This could be better: say the day too, ‘Thursday’, because an appointment needs the day and the time. If you are wrong, she can correct you.' };
+    if (other) return { ok: false, text: 'She said ‘Thursday’. Use her words.' };
+    return { ok: false, text: 'Also say the day: ‘Thursday’.' };
   },
   clock: (n) => {
     if (hasAny(n, ['ten thirty', 'half past ten'])) return { ok: true, text: 'You said the time: ten-thirty.' };
     if (NUMBER.test(n) || has(n, 'half past') || has(n, 'thirty')) {
-      return { ok: false, text: 'She said ‘ten-thirty’, half past ten. Say the time she said, because the time must be exact.' };
+      return { ok: false, text: 'She said ‘ten-thirty’. Use her words.' };
     }
-    return { ok: false, text: 'This could be better: say the time too, ‘ten-thirty’, because an appointment needs the day and the time. If you are wrong, she can correct you.' };
+    return { ok: false, text: 'Also say the time: ‘ten-thirty’.' };
   },
 };
 
@@ -33,10 +33,10 @@ const A = {
 const B = {
   slowly: (n) => line(hasAny(n, ['slowly', 'slow', 'slower']),
     'You asked him to speak slowly.',
-    'This could be better: say ‘slowly’, because then he knows what to change.'),
+    'Say ‘slowly’. Then he knows what to change.'),
   question: (n, raw) => line(startsWithAny(raw, QUESTION_OPENERS),
     'You asked it as a question (Could you …?).',
-    'This could be better: ask it as a question, ‘Could you please …?’, because ‘Speak slowly’ alone sounds like an order to your supervisor.'),
+    'Ask it as a question: ‘Could you please …?’ It sounds kind.'),
 };
 const ITEMS = { boxes: ['boxes', 'box'], bags: ['bags', 'bag'] };
 
@@ -51,8 +51,8 @@ function itemSegment(n, item, other) {
 }
 function jobLine(n, item, other, place, object, wrongObject) {
   const okText = item === 'boxes' ? 'The boxes: behind the counter.' : 'The bags: in front of the door.';
-  const missing = `This could be better: say where the ${item} go too, because he gave you two jobs.`;
-  const template = (said, obj) => `You said ‘${said} the ${obj}’. He said ‘${place} the ${object}’. This could be better: use his place word, because the place word tells you exactly where to put them.`;
+  const missing = `Also say where the ${item} go.`;
+  const template = () => `He said ‘${place} the ${object}’. Use his words.`;
   const seg = itemSegment(n, item, other);
   if (seg === null) return { ok: false, text: missing };
   const r = checkRelation(seg, [object], [place]);
@@ -71,13 +71,13 @@ const C = {
   // "Could you please repeat that?" alone is ✗: the learner must ask for the missing place.
   part: (n) => line(PART.test(n),
     'You asked for the missing place (Past what? / Past where?).',
-    'This could be better: ask only for the part you missed, ‘Past what?’, because it is quicker, and she knows which part to say again.'),
+    'Ask only for the part you missed: ‘Past what?’'),
 };
 function placeLine(n, objects, accepted, herWords, okText) {
   const r = checkRelation(n, objects, accepted);
   if (r.status === 'ok') return { ok: true, text: okText };
-  if (r.status === 'wrong') return { ok: false, text: `She said ‘${herWords}’. You said ‘${r.said} the ${r.object}’. Use her place word, because it shows exactly where the shop is.` };
-  return { ok: false, text: 'This could be better: say both parts, the temple and the bank, because both help you find the shop.' };
+  if (r.status === 'wrong') return { ok: false, text: `She said ‘${herWords}’. Use her words.` };
+  return { ok: false, text: 'Say both parts: the temple and the bank.' };
 }
 C.temple = (n) => placeLine(n, ['temple'], ['past'], 'just past the temple', 'Just past the temple.');
 C.bank = (n) => placeLine(n, ['bank'], ['across from', 'opposite'], 'across from the bank', 'Across from the bank.');

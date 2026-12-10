@@ -121,11 +121,11 @@
    "purpose": "Video still: Ananya steps out of Room 2 into the corridor. Also the large picture in the 7.4 teaching pop-up",
    "source": "assets/source/image (14).png",
    "driveId": "1gIZ3XTEM2AIuQcubpSfBA36BSa3vwD_1",
-   "derivation": "full image",
+   "derivation": "full image; the digits on the door plate marked “12” beside Room 2 painted over with the plate’s colour (tools/build-images.sh, review of 10 December 2026)",
    "verified": "visual inspection",
    "width": 1677,
    "height": 938,
-   "note": "A door marked 12 is visible beside Room 2, which conflicts with the story. See ASSET_REPORT.md."
+   "note": "The door plate marked 12 beside Room 2 conflicted with the story; its digits were painted over (review of 10 December 2026)."
   },
   "story.ananya-leaves-room2-alt": {
    "path": "assets/img/story-ananya-leaves-room2-b.jpg",
@@ -134,7 +134,7 @@
    "purpose": "Near-duplicate of the still above (not used at runtime)",
    "source": "assets/source/image (15).png",
    "driveId": "1d0qbvAVm3pQr_dD8l53z-1BqGyuK7fAl",
-   "derivation": "full image",
+   "derivation": "full image; the digits on the door plate marked “12” beside Room 2 painted over with the plate’s colour (tools/build-images.sh, review of 10 December 2026)",
    "verified": "visual inspection",
    "width": 1677,
    "height": 938
@@ -146,7 +146,7 @@
    "purpose": "Video still: Meera walks towards Ananya (two-shot)",
    "source": "assets/source/image (16).png",
    "driveId": "1CGnWwtquGjwbAeYvztTKbQIcYKsbjy9a",
-   "derivation": "full image",
+   "derivation": "full image; the digits on the door plate marked “12” beside Room 2 painted over with the plate’s colour (tools/build-images.sh, review of 10 December 2026)",
    "verified": "visual inspection",
    "width": 1672,
    "height": 941
@@ -158,7 +158,7 @@
    "purpose": "Video still: Ananya gives a small wave, folder in hand",
    "source": "assets/source/image (17).png",
    "driveId": "1a8Q_u_5_ak0uwisd0GeICdUfTMjcWXFe",
-   "derivation": "full image",
+   "derivation": "full image; the digits on the door plate marked “12” beside Room 2 painted over with the plate’s colour (tools/build-images.sh, review of 10 December 2026)",
    "verified": "visual inspection",
    "width": 1672,
    "height": 941
@@ -170,7 +170,7 @@
    "purpose": "Final shot: both girls walking together, name tag \"Meera\"",
    "source": "assets/source/image (18).png",
    "driveId": "1PkzYb0d6E941xU4AFOktWbxui4GN2uVJ",
-   "derivation": "full image",
+   "derivation": "full image; the digits on the door plate marked “12” beside Room 2 painted over with the plate’s colour (tools/build-images.sh, review of 10 December 2026)",
    "verified": "visual inspection",
    "width": 1672,
    "height": 941
@@ -560,8 +560,7 @@
    "derivation": "whole picture scaled down to 260 px high; nothing cropped or redrawn",
    "verified": "visual inspection",
    "width": 260,
-   "height": 259,
-   "note": "Added on 10 December 2026 for the stages screen described in the Segment 6 DESIGN.md (section 5). Still pictures: the animated Swiftee files that guide names were not found on this computer."
+   "height": 259
   },
   "swiftee.fly": {
    "path": "assets/img/swiftee-fly.png",
@@ -572,8 +571,7 @@
    "derivation": "whole picture scaled down to 260 px high; nothing cropped or redrawn",
    "verified": "visual inspection",
    "width": 259,
-   "height": 260,
-   "note": "Added on 10 December 2026 for the stages screen described in the Segment 6 DESIGN.md (section 5). Still pictures: the animated Swiftee files that guide names were not found on this computer."
+   "height": 260
   }
  },
  "audio": {
@@ -742,6 +740,17 @@
    "purpose": "narration",
    "fallback": "development text-to-speech (macOS voice Tara)"
   },
+  "s71.n.watch": {
+   "path": "assets/audio/s71.n.watch.mp3",
+   "type": "audio",
+   "stage": "7.1",
+   "duration": 2.816,
+   "speaker": "narrator",
+   "style": "normal",
+   "text": "Watch. The video stops when it is your turn.",
+   "purpose": "narration",
+   "fallback": "development text-to-speech (macOS voice Tara)"
+  },
   "s71.n.end": {
    "path": "assets/audio/s71.n.end.mp3",
    "type": "audio",
@@ -749,7 +758,7 @@
    "duration": 10.056,
    "speaker": "narrator",
    "style": "normal",
-   "text": "Well done. You asked, you asked again, and you confirmed, just like Ananya. People at shops and counters often speak fast too. Next, let us practice asking them.",
+   "text": "Well done. You asked, you asked again, and you confirmed, just like Ananya. People at shops and counters often speak fast too. Next, let us practise asking them.",
    "purpose": "narration",
    "fallback": "development text-to-speech (macOS voice Tara)"
   },
@@ -768,12 +777,12 @@
    "path": "assets/audio/s72.a.fast.mp3",
    "type": "audio",
    "stage": "7.2",
-   "duration": 5.295,
+   "duration": 3.151,
    "speaker": "chemist",
    "style": "fast",
    "text": "Take one after breakfast and one after dinner, for five days, and come back if the fever does not go.",
    "purpose": "dialogue",
-   "fallback": "development text-to-speech (macOS voice Lekha)"
+   "fallback": "development text-to-speech (macOS voice Aman)"
   },
   "s72.a.m1": {
    "path": "assets/audio/s72.a.m1.mp3",
@@ -801,21 +810,21 @@
    "path": "assets/audio/s72.a.slow.mp3",
    "type": "audio",
    "stage": "7.2",
-   "duration": 5.873,
+   "duration": 4.933,
    "speaker": "chemist",
    "style": "slow",
    "text": "One after breakfast. One after dinner. For five days.",
    "purpose": "dialogue",
-   "fallback": "development text-to-speech (macOS voice Lekha)"
+   "fallback": "development text-to-speech (macOS voice Aman)"
   },
   "s72.n.card": {
    "path": "assets/audio/s72.n.card.mp3",
    "type": "audio",
    "stage": "7.2",
-   "duration": 17.634,
+   "duration": 17.435,
    "speaker": "narrator",
    "style": "normal",
-   "text": "You asked the chemist to speak slowly, and she did. That is one way to ask. There are two more ways. If you missed everything, ask the person to say it again: ‘Sorry, could you please repeat that?’ If you missed only one part, ask for that part: ‘Sorry, how many days?’ Now try the other ways.",
+   "text": "You asked the chemist to speak slowly, and he did. That is one way to ask. There are two more ways. If you missed everything, ask the person to say it again: ‘Sorry, could you please repeat that?’ If you missed only one part, ask for that part: ‘Sorry, how many days?’ Now try the other ways.",
    "purpose": "narration",
    "fallback": "development text-to-speech (macOS voice Tara)"
   },
@@ -1222,7 +1231,7 @@
    "duration": 11.955,
    "speaker": "narrator",
    "style": "normal",
-   "text": "Well done. You asked, listened and repeated to confirm. People who give directions use words like ‘corridor’, ‘walk down’ and ‘door’. Next, let us practice some words that help us follow directions.",
+   "text": "Well done. You asked, listened and repeated to confirm. People who give directions use words like ‘corridor’, ‘walk down’ and ‘door’. Next, let us practise some words that help us follow directions.",
    "purpose": "narration",
    "fallback": "development text-to-speech (macOS voice Tara)"
   },
@@ -1420,7 +1429,7 @@
    "duration": 22.358,
    "speaker": "narrator",
    "style": "normal",
-   "text": "Ananya did not understand Meera, because Meera spoke too fast. So Meera said it again in another way. She spoke slowly, used fewer words, and pointed down the corridor. Then Ananya understood. Sometimes people do not understand you. Saying the same words again, louder, does not help. Use different words, add a place or a detail, and ask, ‘Is that clear?’ Let us practice.",
+   "text": "Ananya did not understand Meera, because Meera spoke too fast. So Meera said it again in another way. She spoke slowly, used fewer words, and pointed down the corridor. Then Ananya understood. Sometimes people do not understand you. Saying the same words again, louder, does not help. Use different words, add a place or a detail, and ask, ‘Is that clear?’ Let us practise.",
    "purpose": "narration",
    "fallback": "development text-to-speech (macOS voice Tara)"
   },
@@ -1739,7 +1748,7 @@
    "duration": 3.654,
    "speaker": "narrator",
    "style": "normal",
-   "text": "Let us practice more on joining two ideas using joining words.",
+   "text": "Let us practise more on joining two ideas using joining words.",
    "purpose": "narration",
    "fallback": "development text-to-speech (macOS voice Tara)"
   },
@@ -1750,7 +1759,7 @@
    "duration": 11.823,
    "speaker": "narrator",
    "style": "normal",
-   "text": "After some time, Sana sends a text message. Now let us practice joining two ideas in writing. Reply to Sana as Ananya. Join the two ideas with ‘and’, ‘but’ or ‘because’, whichever fits.",
+   "text": "After some time, Sana sends a text message. Now let us practise joining two ideas in writing. Reply to Sana as Ananya. Join the two ideas with ‘and’, ‘but’ or ‘because’, whichever fits.",
    "purpose": "narration",
    "fallback": "development text-to-speech (macOS voice Tara)"
   },

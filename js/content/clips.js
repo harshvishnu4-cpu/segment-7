@@ -30,7 +30,9 @@ export const CLIPS = {
   's71.alt.2': { who: 'ananya', text: 'Excuse me, can you say it slowly, please?' },
   's71.alt.3': { who: 'ananya', text: 'So, Room 12 is just past the Reception, next to Accounts. Thank you.' },
   's71.n.teach': { who: N, sub: false, text: 'You did what Ananya did. First, you asked politely: ‘Excuse me, how do I get to Room 12?’ Meera spoke too fast, so you did not guess. You asked: ‘Sorry, could you please speak a bit slowly?’ Then you said the place back to her, to confirm it: ‘Just past the Reception, next to Accounts.’ Meera said, ‘That is right.’ Your words can be different. Keep the key parts. Now play Ananya\'s part from the start, and at the end, tell Meera your name.' },
-  's71.n.end': { who: N, sub: false, text: 'Well done. You asked, you asked again, and you confirmed, just like Ananya. People at shops and counters often speak fast too. Next, let us practice asking them.' },
+  // Review of 10 December 2026: said by the narrator at the start of 'Now you are Ananya', no longer shown on screen.
+  's71.n.watch': { who: N, sub: false, text: 'Watch. The video stops when it is your turn.' },
+  's71.n.end': { who: N, sub: false, text: 'Well done. You asked, you asked again, and you confirmed, just like Ananya. People at shops and counters often speak fast too. Next, let us practise asking them.' },
 
   // ---------- 7.2 Ask Before You Guess ----------
   's72.n.intro': { who: N, sub: false, text: 'Meera spoke too fast, and Ananya asked her to slow down. People at shops and counters often speak fast too. Do not guess. Ask, and they will say it again. You are at a chemist\'s shop. Listen to the chemist.' },
@@ -38,7 +40,7 @@ export const CLIPS = {
   's72.a.m1': { who: N, text: 'Sorry, could you please speak a bit slowly?' },
   's72.a.m2': { who: N, text: 'Excuse me, can you say that slowly, please?' },
   's72.a.slow': { who: 'chemist', style: 'slow', text: 'One after breakfast. One after dinner. For five days.' },
-  's72.n.card': { who: N, sub: false, text: 'You asked the chemist to speak slowly, and she did. That is one way to ask. There are two more ways. If you missed everything, ask the person to say it again: ‘Sorry, could you please repeat that?’ If you missed only one part, ask for that part: ‘Sorry, how many days?’ Now try the other ways.' },
+  's72.n.card': { who: N, sub: false, text: 'You asked the chemist to speak slowly, and he did. That is one way to ask. There are two more ways. If you missed everything, ask the person to say it again: ‘Sorry, could you please repeat that?’ If you missed only one part, ask for that part: ‘Sorry, how many days?’ Now try the other ways.' },
   's72.b.fast': { who: 'conductor', style: 'fast', text: 'This bus does not go to the station. Get down at the next stop and take twenty-one from the other side.' },
   's72.b.m1': { who: N, text: 'Sorry, could you please repeat that?' },
   's72.b.m2': { who: N, text: 'Sorry, can you say that again, please?' },
@@ -55,7 +57,8 @@ export const CLIPS = {
 
   // ---------- 7.3 Speak in the Gap ----------
   's73.n.intro': { who: N, sub: false, text: 'Ananya asked Meera, listened carefully, and said the place back to her, to confirm it. Meera said, ‘That is right.’ Now you will do the same. You will hear three people. When the person stops, it is your turn. Speak in the gap. The first call is from a clinic.' },
-  's73.a.1': { who: 'receptionist', text: 'Hello, this is City Clinic. Your appointment is on Thursday at ten-thirty with Doctor Rao, room fourteen.' },
+  // The learner 'did not catch the time', so the subtitle does not give it away (review of 10 December 2026).
+  's73.a.1': { who: 'receptionist', text: 'Hello, this is City Clinic. Your appointment is on Thursday at ten-thirty with Doctor Rao, room fourteen.', sub: 'Hello, this is City Clinic. Your appointment is on Thursday at … with Doctor Rao, room fourteen.' },
   's73.a.g1.m1': { who: N, text: 'Sorry, what time? Could you please repeat that?' },
   's73.a.g1.m2': { who: N, text: 'Sorry, can you tell me the time again, please?' },
   's73.a.2': { who: 'receptionist', text: 'Ten-thirty. Half past ten.' },
@@ -78,7 +81,7 @@ export const CLIPS = {
   's73.c.g2.m1': { who: N, text: 'Just past the temple, across from the bank. Thank you.' },
   's73.c.g2.m2': { who: N, text: 'So the shop is just past the temple, opposite the bank. Thank you.' },
   's73.c.3': { who: 'neighbour', text: 'Yes, that is right.' },
-  's73.n.end': { who: N, sub: false, text: 'Well done. You asked, listened and repeated to confirm. People who give directions use words like ‘corridor’, ‘walk down’ and ‘door’. Next, let us practice some words that help us follow directions.' },
+  's73.n.end': { who: N, sub: false, text: 'Well done. You asked, listened and repeated to confirm. People who give directions use words like ‘corridor’, ‘walk down’ and ‘door’. Next, let us practise some words that help us follow directions.' },
 
   // ---------- 7.4 Words Around the Word ----------
   's74.n.intro': { who: N, sub: false, text: 'On her first day, Ananya hears many new words, like ‘corridor’ and ‘queue’. Do you know what they mean? Read the sentence. Look at the words around the new word, and choose its meaning.' },
@@ -100,7 +103,7 @@ export const CLIPS = {
   's74.word.across-from': { who: N, sub: false, text: 'across from' },
 
   // ---------- 7.5 Say It Another Way ----------
-  's75.n.intro': { who: N, sub: false, text: 'Ananya did not understand Meera, because Meera spoke too fast. So Meera said it again in another way. She spoke slowly, used fewer words, and pointed down the corridor. Then Ananya understood. Sometimes people do not understand you. Saying the same words again, louder, does not help. Use different words, add a place or a detail, and ask, ‘Is that clear?’ Let us practice.' },
+  's75.n.intro': { who: N, sub: false, text: 'Ananya did not understand Meera, because Meera spoke too fast. So Meera said it again in another way. She spoke slowly, used fewer words, and pointed down the corridor. Then Ananya understood. Sometimes people do not understand you. Saying the same words again, louder, does not help. Use different words, add a place or a detail, and ask, ‘Is that clear?’ Let us practise.' },
   's75.a.dp1': { who: 'delivery', text: 'Hello, I have your parcel. I am near the market. Where is your house?' },
   's75.a.dp2': { who: 'delivery', text: 'Which market? I cannot find your house.' },
   's75.a.right': { who: 'delivery', text: 'Okay, I can see the temple. Your house is just past it, with the blue gate. I am coming.' },
@@ -111,7 +114,7 @@ export const CLIPS = {
   's75.b.shop2': { who: 'shopkeeper', text: 'Ah, the phone charger behind the counter. Here it is.' },
   's75.b.m1': { who: N, text: 'A phone charger, Type-C. It is behind the counter, in front of the red box. Is that clear?' },
   's75.b.m2': { who: N, text: 'I need a Type-C phone charger. It is on the shelf behind the counter, just in front of the red box. Is that clear?' },
-  's75.c.auto1': { who: 'autodriver', text: 'Kahan? Where?' },
+  's75.c.auto1': { who: 'autodriver', text: 'Kahan? Where?', sub: 'Where?' }, // 'Kahan?' is heard, not shown
   's75.c.auto2': { who: 'autodriver', text: 'Okay, near the bus stand. Please sit.' },
   's75.c.m1': { who: N, text: 'Gandhi Hospital. It is near the bus stand, across from the petrol pump. Is that clear?' },
   's75.c.m2': { who: N, text: 'I want to go to Gandhi Hospital. It is next to the bus stand, opposite the petrol pump. Is that clear?' },
@@ -132,10 +135,10 @@ export const CLIPS = {
   's76.m3b': { who: N, text: 'Meera is new here, and I am new here as well.' },
   's76.sana.end': { who: 'sana', text: 'I am so happy for you! I have to go now. I will message you later.' },
   // On-Screen Text for 7.6 Screen 6 lists this bridge line as a subtitle, so it is shown.
-  's76.n.end': { who: N, text: 'Let us practice more on joining two ideas using joining words.' },
+  's76.n.end': { who: N, text: 'Let us practise more on joining two ideas using joining words.' },
 
   // ---------- 7.7 Write It Joined ----------
-  's77.n.intro': { who: N, sub: false, text: 'After some time, Sana sends a text message. Now let us practice joining two ideas in writing. Reply to Sana as Ananya. Join the two ideas with ‘and’, ‘but’ or ‘because’, whichever fits.' },
+  's77.n.intro': { who: N, sub: false, text: 'After some time, Sana sends a text message. Now let us practise joining two ideas in writing. Reply to Sana as Ananya. Join the two ideas with ‘and’, ‘but’ or ‘because’, whichever fits.' },
   // The end card itself shows this line as text, so the narrator clip adds no second copy.
   's77.n.end': { who: N, sub: false, text: 'Ananya and Meera found Room 12. Next, they have to submit their forms.' },
 };

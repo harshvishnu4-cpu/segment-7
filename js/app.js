@@ -273,7 +273,8 @@ function menu() {
   const count = h('h2', { class: 'path-count' }, `Your ${STAGES.length} stages`);
   const head = h('header', { class: 'path-head' },
     h('p', { class: 'path-segment' }, 'Segment 7'),
-    h('h1', { class: 'path-title' }, 'Asking a Stranger for Help'));
+    h('h1', { class: 'path-title' }, 'Asking a Stranger for Help'),
+    h('p', { class: 'path-lede' }, 'Ananya asks the way to Room 12.'));
   const stops = STAGES.map((def, i) => {
     const look = stateOf(i), info = PATH[def.id];
     const stop = h('button', { type: 'button', class: `stop ${look}`, dataset: { stage: def.id }, 'aria-label': `Stage ${i + 1}, ${def.title}${prog[i].done ? ', done' : look === 'next' ? ', up next' : ''}` },

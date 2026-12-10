@@ -37,11 +37,11 @@ const IMAGES = {
   'scene.neighbour': ['scene-neighbour.jpg', 'image (4).png', '7.3', 'Call C: elderly neighbour at a gate', 'full image, shown in a circle'],
   'scene.bank-queue': ['scene-bank-queue.jpg', 'image (7).png', '7.4', 'Bank queue picture (stage thumbnail; the small version on the "queue" card comes from the vocabulary sheet)', 'full image'],
   'scene.room12-end': ['scene-room12-end.jpg', 'image (13).png', '7.7', 'End card: Ananya and Meera at the Room 12 door, a queue inside and a desk with forms', 'full image'],
-  'story.ananya-leaves-room2': ['story-ananya-leaves-room2-a.jpg', 'image (14).png', '7.1, 7.4', 'Video still: Ananya steps out of Room 2 into the corridor. Also the large picture in the 7.4 teaching pop-up', 'full image', 'A door marked 12 is visible beside Room 2, which conflicts with the story. See ASSET_REPORT.md.'],
-  'story.ananya-leaves-room2-alt': ['story-ananya-leaves-room2-b.jpg', 'image (15).png', '7.1', 'Near-duplicate of the still above (not used at runtime)', 'full image'],
-  'story.meera-walks-up': ['story-meera-walks-up.jpg', 'image (16).png', '7.1', 'Video still: Meera walks towards Ananya (two-shot)', 'full image'],
-  'story.ananya-waves': ['story-ananya-waves.jpg', 'image (17).png', '7.1', 'Video still: Ananya gives a small wave, folder in hand', 'full image'],
-  'story.walk-together': ['story-walk-together.jpg', 'image (18).png', '7.1', 'Final shot: both girls walking together, name tag "Meera"', 'full image'],
+  'story.ananya-leaves-room2': ['story-ananya-leaves-room2-a.jpg', 'image (14).png', '7.1, 7.4', 'Video still: Ananya steps out of Room 2 into the corridor. Also the large picture in the 7.4 teaching pop-up', 'full image; the digits on the door plate marked “12” beside Room 2 painted over with the plate’s colour (tools/build-images.sh, review of 10 December 2026)', 'The door plate marked 12 beside Room 2 conflicted with the story; its digits were painted over (review of 10 December 2026).'],
+  'story.ananya-leaves-room2-alt': ['story-ananya-leaves-room2-b.jpg', 'image (15).png', '7.1', 'Near-duplicate of the still above (not used at runtime)', 'full image; the digits on the door plate marked “12” beside Room 2 painted over with the plate’s colour (tools/build-images.sh, review of 10 December 2026)'],
+  'story.meera-walks-up': ['story-meera-walks-up.jpg', 'image (16).png', '7.1', 'Video still: Meera walks towards Ananya (two-shot)', 'full image; the digits on the door plate marked “12” beside Room 2 painted over with the plate’s colour (tools/build-images.sh, review of 10 December 2026)'],
+  'story.ananya-waves': ['story-ananya-waves.jpg', 'image (17).png', '7.1', 'Video still: Ananya gives a small wave, folder in hand', 'full image; the digits on the door plate marked “12” beside Room 2 painted over with the plate’s colour (tools/build-images.sh, review of 10 December 2026)'],
+  'story.walk-together': ['story-walk-together.jpg', 'image (18).png', '7.1', 'Final shot: both girls walking together, name tag "Meera"', 'full image; the digits on the door plate marked “12” beside Room 2 painted over with the plate’s colour (tools/build-images.sh, review of 10 December 2026)'],
   'narrator.figure': ['narrator.png', 'narrator.png', 'all', 'The course narrator: a young woman in a sage green blazer, both palms open', 'full image; the flat lilac background made transparent (tools/cut-narrator.mjs), nothing cropped or redrawn', 'Supplied by the project owner in the conversation on 7 December 2026, not from the Drive folder. Shown whole whenever she speaks.'],
   'bubble.slowly': ['bubble-slowly.png', 'image (8).png', '7.2', 'Teaching card bubble: tortoise = slowly', 'resized'],
   'bubble.again': ['bubble-again.png', 'image (10).png', '7.2', 'Teaching card bubble: circular arrow = again', 'resized'],
@@ -89,6 +89,16 @@ for (const [id, [file, source, stage, purpose, derivation, note]] of Object.entr
   if (!existsSync(join(ROOT, path))) throw new Error('missing derived image ' + path);
   const wh = dims(join(ROOT, path));
   images[id] = { path, type: 'image', stage, purpose, source: `assets/source/${source}`, driveId: D[source], derivation, verified: 'visual inspection', ...(wh ? { width: wh[0], height: wh[1] } : {}), ...(note ? { note } : {}) };
+}
+
+// Swiftee, the course mascot on the stages screen: two pictures from the project owner's Swiftee set on
+// this computer (not from the Drive folder), scaled down. Added on 10 December 2026.
+for (const [id, file, from, purpose] of [
+  ['swiftee.base', 'swiftee-base.png', 'original_base.png', 'Swiftee, the course mascot, standing: sits on the chosen stage on the stages screen'],
+  ['swiftee.fly', 'swiftee-fly.png', 'excited.png', 'Swiftee with wings up: used while it flies to a newly chosen stage'],
+]) {
+  const wh = dims(join(ROOT, 'assets/img', file));
+  images[id] = { path: `assets/img/${file}`, type: 'image', stage: 'menu', purpose, source: `~/swiftee_gestures (7)/${from} (the project owner's Swiftee set, on this computer)`, derivation: 'whole picture scaled down to 260 px high; nothing cropped or redrawn', verified: 'visual inspection', ...(wh ? { width: wh[0], height: wh[1] } : {}) };
 }
 
 const audioIndex = JSON.parse(readFileSync(join(ROOT, 'assets/audio/index.json'), 'utf8'));

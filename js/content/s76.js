@@ -10,15 +10,15 @@ export const FITS = {
 /** Check 1 (7.6 and 7.7): a joining word that fits. */
 export function joiningLine(raw, expected, noneText) {
   const used = joiningWords(raw);
-  if (used.includes(expected)) return { ok: true, part: 'joining', text: `You used ‘${expected}’. It fits, because ${FITS[expected]}.` };
+  if (used.includes(expected)) return { ok: true, part: 'joining', text: `‘${expected}’ fits: ${FITS[expected]}.` };
   if (!used.length) return { ok: false, part: 'joining', text: noneText };
-  return { ok: false, part: 'joining', text: `‘${used[0]}’ does not fit here. Is the second idea one more thing, a different idea, or a reason?` };
+  return { ok: false, part: 'joining', text: `‘${used[0]}’ does not fit. Is it one more thing, a different idea or a reason?` };
 }
 
 const NONE = 'Join the two ideas with ‘and’, ‘but’ or ‘because’.';
 const ideasLine = (ok, a, b) => ({
   ok, part: 'ideas',
-  text: ok ? 'You said both ideas in one sentence.' : `One idea is missing. Say both: ‘${a}’ and ‘${b}’.`,
+  text: ok ? 'You said both ideas in one sentence.' : 'One idea is missing. Say both ideas.',
 });
 
 const cards = [
@@ -71,8 +71,8 @@ const SENTENCES = [
 ];
 const TAG_OF = { and: 'add', but: 'different', because: 'reason' };
 export const TAG_REASON = {
-  but: 'Different: she was there at eight, but the bus was late.',
-  because: 'Reason: why did she take an auto? Because she did not want to be late.',
+  but: 'Different: the bus was late.',
+  because: 'Reason: she did not want to be late.',
   and: 'Add: one more thing.',
 };
 
@@ -93,26 +93,26 @@ export const S76 = {
   title: 'Join Your Ideas: and, but, because',
   task1: {
     callerName: 'Sana',
-    instruction: 'Find the 4 joining words in what Sana said. Then tap what each one does.',
+    instruction: 'Find the four joining words in what Sana said. Then tap what each one does.',
     tags: ['add', 'different', 'reason'],
-    allFound: 'Yes. There are 4 joining words.',
+    allFound: 'Yes. There are four joining words.',
     oneMore: 'There is one more. Look at the glowing sentence.',
     hereItIs: (word) => `Here it is: ‘${word}’. It joins two ideas.`,
     tagRight: (word) => `Yes. ${TAG_REASON[word]}`,
-    tagHint: 'Ask: is it one more thing, a different idea, or a reason?',
+    tagHint: 'Is it one more thing, a different idea or a reason?',
     tagReveal: (word) => `It is ‘${TAG_OF[word]}’. ${TAG_REASON[word]}`,
   },
   teach: {
-    image: 'teach.joining-words', imageAlt: 'and with a plus sign, but with a two-way arrow, because with the question Why?',
+    // The picture with the three words is not shown: its signs start each row instead, so the
+    // words are not shown twice (review of 10 December 2026).
     rows: [
-      { word: 'and', does: 'add', example: 'I reached on time, and I was so happy.' },
-      { word: 'but', does: 'different', example: 'I reached the bus stand at eight, but the bus was late.' },
-      { word: 'because', does: 'reason', example: 'I took an auto because I did not want to be late.' },
+      { word: 'and', sign: '+', signLabel: 'a plus sign', does: 'add', example: 'I reached on time, and I was so happy.' },
+      { word: 'but', sign: '↔', signLabel: 'a two-way arrow', does: 'different', example: 'I reached the bus stand at eight, but the bus was late.' },
+      { word: 'because', sign: 'Why?', signLabel: 'the question Why?', does: 'reason', example: 'I took an auto because I did not want to be late.' },
     ],
   },
   task2: {
     instruction: 'Help Ananya answer. Join the two ideas into one sentence. Use ‘and’, ‘but’ or ‘because’, whichever fits.',
-    beforeModel: 'Here are two good ways to say it. Your sentence can be different.',
     cards,
   },
   end: { sana: 's76.sana.end', narrator: 's76.n.end' },

@@ -6,7 +6,8 @@ import { newHint, hintStep } from '../core/machines.js';
 import { feedback, useFoot } from './common.js';
 
 /**
- * cfg: question, options [{key, label | node}], correct, right, hint(key) -> text, reveal,
+ * cfg: question (shown above the cards) or label (only read out), options [{key, label | node}],
+ *      correct, right, hint(key) -> text, reveal, layout ('numbers' | 'words'),
  *      onOutcome(outcome, key) (optional async hook, e.g. to glow clue words or play a reply),
  *      tryAgain (bool: after a hint, the cards unlock only when 'Try again' is tapped)
  * Resolves { wrong, picked } once the task is finished (right, or answer revealed).
@@ -18,13 +19,13 @@ export function choiceTask(ctx, host, cfg) {
     const msg = h('div', { class: 'choice-feedback', 'aria-live': 'polite' });
     const cards = cfg.options.map((o) => {
       const btn = h('button', { type: 'button', class: 'card-option', dataset: { key: o.key } },
-        cfg.showKeys ? h('span', { class: 'option-key' }, o.key) : null,
+        cfg.showKeys ? h('span', { class: 'option-key' }, o.key.toUpperCase()) : null, // A, B, C
         h('span', { class: 'option-text' }, o.node || o.label),
         h('span', { class: 'option-mark', 'aria-hidden': 'true' }));
       btn.addEventListener('click', () => pick(o.key, btn));
       return btn;
     });
-    const group = h('div', { class: `options ${cfg.layout || ''}`, role: 'group', 'aria-label': cfg.question || 'Choose one' }, cards);
+    const group = h('div', { class: `options ${cfg.layout || ''}`, role: 'group', 'aria-label': cfg.question || cfg.label || 'Choose one' }, cards);
     if (cfg.question) host.append(h('p', { class: 'question' }, cfg.question));
     host.append(group);
     (useFoot(host) || host).append(msg); // the feedback bar at the bottom of the screen, where there is one

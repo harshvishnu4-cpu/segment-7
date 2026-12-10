@@ -53,29 +53,35 @@ async function partA(ctx) {
   await call.say('s75.a.dp1');
   call.bar.set('You', A.youSaid);
   await ctx.wait(2200);
-  call.setFace(A.faces.lost, 'The delivery person looks worried');
-  await call.say('s75.a.dp2');
+  await call.say('s75.a.dp2'); // his face stays normal until the learner answers
 
-  // After his question, the instruction panel opens beside the call.
+  // After his question, the instruction panel opens beside the call: the map, then the reply once,
+  // with a gap for the place word, and three small cards under it.
   call.hold(true);
-  panel.append(...[h('p', { class: 'situation' }, A.situation), topOr(panel, h('p', { class: 'instruction' }, A.instruction)), mapA(A.mapLabels)].filter(Boolean));
+  const instruction = h('p', { class: 'instruction' }, A.instruction);
+  const gap = h('span', { class: 'gap-word' }, '\u2009');
+  const sentence = h('p', { class: 'gap-sentence' }, `“${A.before} `, gap, ` ${A.after}”`);
+  panel.append(...[topOr(panel, instruction), mapA(A.mapLabels), sentence].filter(Boolean));
   panelShown(ctx, panel, true);
+  const fill = (place, cls) => { gap.textContent = place || '\u2009'; gap.className = `gap-word${cls ? ' ' + cls : ''}`; };
   const reply = async (clip, face, alt) => { call.hold(false); call.setFace(face, alt); await call.say(clip); };
   await choiceTask(ctx, panel, {
-    showKeys: true, tryAgain: true,
-    options: A.options.map((o) => ({ key: o.key, node: h('span', {}, `“${o.before}`, h('u', { class: 'place-word' }, o.place), `${o.after}”`) })),
+    showKeys: true, tryAgain: true, layout: 'words', label: 'Choose the place word for the gap',
+    options: A.options.map((o) => ({ key: o.key, label: o.place })),
     correct: A.correct, right: A.right,
     hint: (k) => A.hint(A.options.find((o) => o.key === k).place),
     reveal: A.reveal,
     // His reply and his face depend on the card.
     onOutcome: async (outcome, key) => {
       const chosen = A.options.find((o) => o.key === key);
-      call.bar.set('You', chosen.text);
+      instruction.remove(); // once the learner has answered, the instruction is not needed (review of 10 December 2026)
+      fill(chosen.place, key === A.correct ? 'right' : 'tried');
+      call.bar.set('You', A.reply(chosen.place));
       await ctx.wait(1500);
       if (key === A.correct) return reply(A.rightClip, A.faces.happy, 'The delivery person is happy');
       await reply(A.wrongClip[chosen.place], A.faces.confused, 'The delivery person is confused');
-      if (outcome === 'reveal') await reply(A.rightClip, A.faces.happy, 'The delivery person is happy'); // then he gives the right reply
-      else call.hold(true);
+      if (outcome === 'reveal') { fill(A.options.find((o) => o.key === A.correct).place, 'right'); await reply(A.rightClip, A.faces.happy, 'The delivery person is happy'); } // then he gives the right reply
+      else { call.hold(true); fill(''); }
     },
   });
   call.end();
@@ -103,6 +109,7 @@ const speakCfg = (P) => ({
   check: P.check,
   models: P.models, modelTexts: P.modelTexts, orClip: 'common.orShort', orText: 'Or:',
   labels: { next: 'Next' },
+  checklist: true, // a short checklist with one tip, not a sentence per check (review of 10 December 2026)
   summary: ({ ok, attempt }) => (ok ? [S75.allOkText] : attempt > 1 ? [S75.afterRetry] : [S75.retryText]),
 });
 
@@ -117,7 +124,6 @@ async function partB(ctx) {
   left.append(face, bar.el);
   const panel = bubblePanel('speaking');
   right.append(panel);
-  panel.append(h('p', { class: 'situation' }, B.situation));
   bar.set(B.speaker, ctx.subtitle(B.before));
   await ctx.play(B.before);
   await ctx.wait(600);
@@ -125,7 +131,7 @@ async function partB(ctx) {
   await speakingTurn(ctx, panel, speakCfg(B));
   left.replaceChildren(h('div', { class: 'person-card' }, h('span', { class: 'face-circle large' }, img(B.faces.happy, 'The shopkeeper is happy')), h('span', { class: 'person-name' }, B.speaker)), bar.el);
   bar.set(B.speaker, ctx.subtitle(B.after));
-  panel.replaceChildren(h('p', { class: 'situation' }, B.situation));
+  panel.replaceChildren();
   await continueButton(ctx, panel, 'Next', { after: ctx.play(B.after).catch(() => {}) });
 }
 
@@ -141,13 +147,12 @@ async function partC(ctx) {
   left.append(driver, mapC(C.labels), bar.el);
   const panel = bubblePanel('speaking');
   right.append(panel);
-  panel.append(h('p', { class: 'situation' }, C.situation));
   bar.set(C.speaker, ctx.subtitle(C.before));
   await ctx.play(C.before);
   await speakingTurn(ctx, panel, speakCfg(C));
   driver.querySelector('.q-bubble')?.remove();
   bar.set(C.speaker, ctx.subtitle(C.after));
-  panel.replaceChildren(h('p', { class: 'situation' }, C.situation));
+  panel.replaceChildren();
   await ctx.play(C.after);
   await continueButton(ctx, panel, 'Continue', { after: narrate(ctx, 's75.n.end').catch(() => {}) });
 }

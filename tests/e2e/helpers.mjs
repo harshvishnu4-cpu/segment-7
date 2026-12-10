@@ -36,8 +36,9 @@ export async function open(browser, path, { viewport = { width: 1440, height: 81
 
 export const results = [];
 export async function step(name, fn) {
+  if (process.env.ONLY && !name.includes(process.env.ONLY)) return; // ONLY=7.4 runs just the steps whose name has "7.4"
   const t = Date.now();
   try { await fn(); results.push({ name, ok: true, ms: Date.now() - t }); console.log(`  ✓ ${name} (${Date.now() - t} ms)`); }
-  catch (e) { results.push({ name, ok: false, error: String(e.message || e).split('\n')[0] }); console.log(`  ✗ ${name}\n      ${String(e.message || e).split('\n').slice(0, 4).join('\n      ')}`); }
+  catch (e) { results.push({ name, ok: false, error: String(e.message || e).split('\n')[0] }); console.log(`  ✗ ${name}\n      ${String(e.message || e).split('\n').slice(0, 4).join('\n      ')}`); if (process.env.DEBUG) console.log(e.stack); }
 }
 export function expect(cond, msg) { if (!cond) throw new Error(msg); }

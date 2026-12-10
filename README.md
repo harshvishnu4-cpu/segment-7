@@ -43,7 +43,7 @@ link appears beside the reset link; otherwise there is nothing else there.
 ## Tests
 
 ```bash
-npm test                          # 59 unit tests (text checks, state machines, the speech check, the server and the hosted functions, the stages screen's copy)
+npm test                          # 64 unit tests (text checks, state machines, the speech check, the server and the hosted functions, the stages screen's copy, the review's points)
 
 PORT=8717 node tools/serve.mjs &       # the browser tests expect the app on port 8717
 npm install                       # once: installs playwright-core (drives your installed Chrome)
@@ -51,13 +51,13 @@ npm run test:e2e                  # 25 browser scenarios; screenshots go to test
                                   # (Chrome runs with --mute-audio: clips play, the speakers stay silent)
 ```
 
-Set `SEG7_URL` to test against another address.
+Set `SEG7_URL` to test against another address. Set `ONLY=7.4` to run only the scenarios whose name contains "7.4".
 
 ### Results of the last run (10 December 2026, macOS, Node 24, Google Chrome headless)
 
 | Suite | Result |
 |---|---|
-| Unit: `tests/unit/*.test.mjs` | 59 passed, 0 failed |
+| Unit: `tests/unit/*.test.mjs` | 64 passed, 0 failed |
 | Browser: `tests/e2e/run.mjs` | 25 passed, 0 failed |
 
 The browser scenarios cover: the stages screen (seven open stages; Swiftee on the chosen dot,
@@ -476,17 +476,79 @@ These are choices the specification leaves open. Each is a single setting.
 | Mic window | 5 s ring plus 3 s grace; 15 s in 7.5 and 7.6 | `js/config.js` |
 | Recognition language | `en-IN`, then `en-US` | `js/config.js` |
 
+## Build review of 10 December 2026
+
+The project owner sent a screen review (`Segment7_Screen_Review.pdf`). Every point in it was
+applied, except where noted under "Not done" below. The words in quotes are the review's own.
+
+- **Feedback lines** are one short line per check everywhere, in the review's style ("Start
+  with ‘Excuse me’ as she is a stranger."). The longest is now about 70 characters; before, some
+  ran to about 190. A unit test keeps every line short and free of "This could be better …,
+  because …". Where the review gave the words, they are used as written.
+- **Numbers one to nine are words** after the stages screen: "three steps", "Three ways to
+  ask", "four joining words", "It is five." Room, bus, counter and platform numbers ("Room 12",
+  "bus 21"), "5 P.M." and the number cards in 7.2 stay as digits, as do the turn badges in the
+  7.1 results and the 7.4 counter ("Cards opened: 3 of 10").
+- **Stages screen:** one line under the title, "Ananya asks the way to Room 12."; times read
+  "About 7 minutes", "About 8 minutes", "About 10 minutes".
+- **7.1:** the "12" door plate is blank in all five stills; the three instructions are the
+  review's; Stop 1 and Stop 3 feedback are the review's lines, and the checks stay in their order
+  (the polite start, the way, the place); the teaching card is titled "Asking a stranger: three
+  steps" and ends with "Then say your name." without the example; on "Now you are Ananya" the
+  narrator says "Watch. The video stops when it is your turn." (a new clip, `s71.n.watch`) and
+  only the heading is on screen.
+- **7.2:** Scene A says "he" and "him", the chemist has a male voice, and the narrator's card
+  line says "and he did". The Scene A question line is "Ask it as a question: ‘Could you please
+  …?’ It sounds kind."
+- **7.3:** the Call A subtitle shows "…" for the time ("on Thursday at … with Doctor Rao"); the
+  Call A and Call C feedback lines are the review's.
+- **7.4:** one line above each sentence ("Find the clue words. What does ‘corridor’ mean?") and
+  nothing under it; options labelled A, B and C; the right answer is B, C, A, C, B in the five
+  sentences; the wrong options are the review's longer ones; the teaching pop-up writes only
+  "corridor" on the picture; the word cards say only "Tap a card to turn it over."
+- **7.5:** Part A shows the reply once with a gap ("My house is ___ the temple.") and three
+  small cards: across from, just past, behind (A, B, C). The chosen word fills the gap. The card
+  at the top is gone, the delivery person keeps a normal face until the learner answers, and the
+  instruction leaves once the learner has answered. Parts B and C have no card at the top, use
+  the review's instructions, and check the reply as a short checklist: a box for each part
+  (the key word, where it is, the check), ticked when said and empty when not, with one short
+  tip under the list for the first empty part. The auto driver's subtitle says only "Where?".
+- **7.6:** the teaching card has no picture above the rows; each row starts with its sign (+,
+  ↔, Why?). "Here are two good ways to say it. Your sentence can be different." is gone from the
+  answers. "Find the four joining words…".
+- **7.7:** the instruction is shown with Reply 1 only. A reply ending in "5 P.M." passes the
+  full-stop check (unit test added; "5 P.M" without the last full stop is still marked).
+- **"Practise"** as a verb in five narrator lines ("Let us practise more on joining two ideas…").
+  Only the spelling changed; the sound of these clips is the same.
+
+**Not done, or needs a decision:**
+
+- **Meera pointing at Stop 3.** No still of Meera pointing down the corridor was supplied (see
+  `assets/manifest.json`, "missing"), so Stop 3 still holds the Stop 2 picture.
+- **The Call A audio still says "ten-thirty" clearly.** Only the subtitle hides it, as the
+  review asked. If the time should also be hard to hear, like the scooter horn in Call C, that
+  is a small audio change; say if it is wanted.
+- **The 7.5 tip** is shown for the first empty part only, to keep the text short. The review's
+  wording ("For a line that stays empty, one short tip") could also mean one tip per empty line.
+- **Where the review gave two wordings** for the Stop 1 line ("Start with ‘Excuse me’. She is a
+  stranger." in the general point, "Start with ‘Excuse me’ as she is a stranger." for Stop 1),
+  the Stop 1 wording is used.
+- **The "corridor" word card** (cut from the supplied vocabulary sheet) was not edited.
+- Lines that are not check feedback (the narrator's lines, the "Well done" lines, the results
+  intro in 7.1) were not shortened, because the review did not ask for it.
+
 ## Source inconsistencies, and what the build does
 
 None of these was resolved silently. In each case the build follows the written specification
 and leaves the mismatch visible.
 
-1. **The chemist is called "she" but drawn as a man.** 7.2 copy says "She spoke too fast. Ask
-   her to speak slowly." The supplied picture shows a man with a moustache. The copy is
-   unchanged and the picture is used as supplied. The text-to-speech voice is female, to match
-   the script.
+1. **The chemist is called "she" but drawn as a man.** Resolved by the review of 10 December
+   2026: Scene A now says "He spoke too fast. Ask him to speak slowly.", the checks and the
+   narrator's card line say "him" and "he", and the chemist speaks with a male voice.
 2. **A door marked 12 is visible in the 7.1 corridor stills,** next to Room 2, while the story
-   has Ananya asking where Room 12 is. The stills are used as supplied.
+   has Ananya asking where Room 12 is. Resolved by the review: the digits on that door plate are
+   painted over with the plate's own colour in the five stills (`tools/build-images.sh`), so
+   the plate is blank. The originals in `assets/source/` are unchanged.
 3. **The bank counter picture shows the number 4,** which is also the answer to the 7.2 Scene C
    question. The specification itself describes "a counter marked '4'", so the picture is shown
    unchanged.
@@ -502,10 +564,11 @@ and leaves the mismatch visible.
 8. **7.4 "behind" and "in front of" pictures:** the source describes boxes behind a shop
    counter and bags in front of a door. The supplied pictures show a ball and a box, and are
    used as supplied.
-9. **7.5 auto driver says "Kahan? Where?"** One Hindi word in an English script. It is kept as
-   written, and the text-to-speech voice reads it.
-10. **Stage time labels and countdowns differ by design** (for example "7 ± 2 min" and a
-    9-minute countdown in 7.1). Both come from the source and both are kept.
+9. **7.5 auto driver says "Kahan? Where?"** One Hindi word in an English script. The voice
+   still says it; since the review the subtitle shows only "Where?".
+10. **Stage time labels and countdowns differ by design** (for example "about 7 minutes" and a
+    9-minute countdown in 7.1). Since the review the stages screen says "About 7 minutes"
+    instead of the specification's "7 ± 2 min", which Level 1 learners would not understand.
 11. **No empty speech bubble at the 7.1 stops.** The specification describes the frozen video
     with "Ananya's speech bubble empty". The project owner asked for the bubble to be removed, so
     the picture simply holds still while the learner speaks.
@@ -516,8 +579,8 @@ and leaves the mismatch visible.
     speaking turn, at the project owner's request. The words, timings and checks of each speaking turn are unchanged.
 14. **The 7.4 teaching pop-up has a large picture, not a small one,** and marks the clue words
     on the picture instead of drawing arrows from the sentence to it (see "The 7.4 teaching
-    pop-up"). The "door" label covers the number plate of the door marked 12, which the supplied
-    picture shows on the right although the sentence says "on the left".
+    pop-up"). Since the review only "corridor" is written on the picture; the clue words are
+    marked in the sentence, and an arrow along the floor still shows "walk down".
 
 15. **The 7.6 answer screens are one column, not picture and panel side by side,** until the
     learner types or gets feedback (see "The 7.6 answer screens"). Sana's question is shown as

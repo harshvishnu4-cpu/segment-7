@@ -6,7 +6,7 @@ import { newSpeak, speakStep, canRetry } from '../core/machines.js';
 import { allOk } from '../core/checks.js';
 import { deliveryLines } from '../core/delivery.js';
 import { CONFIG } from '../config.js';
-import { checkList, feedback, panelShown, placeTop } from './common.js';
+import { checkList, checkBoxes, feedback, panelShown, placeTop } from './common.js';
 import { gsap, motionOff } from '../core/motion.js';
 
 const NOTE = {
@@ -26,7 +26,8 @@ const NOTE = {
  *      deferFeedback (bool: no feedback now, 7.1 Run 2), retries (default 1),
  *      micOnPicture (true: the mic stands in the centre of the picture beside the panel, on a dimmed
  *      layer · 'below': centred under a diagram or cards on that side, which stay readable),
- *      panelLater (bool, with 'below': the panel `host` stays away until there is typing or feedback)
+ *      panelLater (bool, with 'below': the panel `host` stays away until there is typing or feedback),
+ *      checklist (bool: the checks as ticked boxes with one tip, see checkBoxes)
  * Returns { outcome: 'spoken'|'silent'|'skipped', text, blob, lines, delivery }.
  * `delivery`: with the speech check on, up to two more lines about how it was said (clear, polite).
  * They are shown under the checks but are not part of `lines`, so they never change what a stage does next.
@@ -233,7 +234,7 @@ export async function speakingTurn(ctx, host, cfg) {
     append(result, [
       h('p', { class: 'you-said' }, 'You said: ', h('q', {}, last.text)),
       cfg.hearFirst ? h('div', { class: 'row' }, hearBtn) : null,
-      checkList([...last.lines, ...last.delivery]),
+      cfg.checklist ? [checkBoxes(last.lines), last.delivery.length ? checkList(last.delivery) : null] : checkList([...last.lines, ...last.delivery]),
       extra.map((t) => feedback(t, ok ? 'ok' : 'info')),
       h('div', { class: 'row' }, cfg.hearFirst ? null : hearBtn, goodBtn),
       !last.blob ? h('p', { class: 'mode-note' }, 'This reply was typed, so there is no recording to hear.') : null,

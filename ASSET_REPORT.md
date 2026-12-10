@@ -65,12 +65,12 @@ These need a decision from whoever owns the artwork.
 1. **Woman in a pink shirt (`image (23)`, `(24)`, `(25)`).** Nothing names her. She is used as
    the 7.5 Part B shopkeeper because the script calls the shopkeeper "she" and no other
    character lacks a face set. If she is someone else, change `faces` in `js/content/s75.js`.
-2. **Chemist (`image (2)`).** The picture shows a man; the 7.2 script says "she". Used as
-   supplied, copy unchanged.
-3. **Corridor stills (`image (14)`, `(15)`).** A door marked 12 is visible beside Room 2,
-   although the story is about finding Room 12. Used as supplied. In the 7.4 teaching pop-up the
-   "door" label sits on that door's number plate, so the number is covered there; the sentence
-   beside it says Room 12 is "the third door on the left", and the picture shows it on the right.
+2. **Chemist (`image (2)`).** The picture shows a man; the 7.2 script said "she". Since the
+   review of 10 December 2026 the copy says "he" and the chemist has a male voice.
+3. **Corridor stills (`image (14)` to `(18)`).** A door marked 12 was visible beside Room 2,
+   although the story is about finding Room 12. Since the review of 10 December 2026 the digits
+   on that plate are painted over with the plate's colour in the derived stills
+   (`tools/build-images.sh`, `blank12`); the plate is blank. The originals are unchanged.
 4. **Bank clerk (`image (1)`).** The counter number 4 is visible and is also the answer to the
    Scene C question. The specification describes the counter as marked 4, so it is shown as is.
 5. **Vocabulary pictures for "behind" and "in front of".** The specification describes boxes

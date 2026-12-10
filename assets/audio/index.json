@@ -74,6 +74,11 @@
   "duration": 23.965,
   "voice": "Tara"
  },
+ "s71.n.watch": {
+  "file": "s71.n.watch.mp3",
+  "duration": 2.816,
+  "voice": "Tara"
+ },
  "s71.n.end": {
   "file": "s71.n.end.mp3",
   "duration": 10.056,
@@ -86,8 +91,8 @@
  },
  "s72.a.fast": {
   "file": "s72.a.fast.mp3",
-  "duration": 5.295,
-  "voice": "Lekha"
+  "duration": 3.151,
+  "voice": "Aman"
  },
  "s72.a.m1": {
   "file": "s72.a.m1.mp3",
@@ -101,12 +106,12 @@
  },
  "s72.a.slow": {
   "file": "s72.a.slow.mp3",
-  "duration": 5.873,
-  "voice": "Lekha"
+  "duration": 4.933,
+  "voice": "Aman"
  },
  "s72.n.card": {
   "file": "s72.n.card.mp3",
-  "duration": 17.634,
+  "duration": 17.435,
   "voice": "Tara"
  },
  "s72.b.fast": {

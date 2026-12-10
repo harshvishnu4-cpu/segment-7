@@ -67,23 +67,23 @@ test('7.1 worked examples give the specified feedback', () => {
   const [s1, s2, s3] = S71.stops;
   let r = s1.check('Where is Room 12?');
   assert.equal(marks(r), '✗✓✓');
-  assert.equal(r[0].text, 'This could be better: start with ‘Excuse me’, because she is a stranger, and ‘Excuse me’ politely asks for her attention.');
-  assert.equal(s1.check('Excuse me, Room 12?')[1].text, 'This could be better: ask ‘Where is …?’ or ‘How do I get to …?’, because she needs to know that you want the way.');
-  assert.equal(s1.check('Excuse me, where is the room?')[2].text, 'This could be better: say ‘Room 12’, because she needs to know where you want to go.');
+  assert.equal(r[0].text, 'Start with ‘Excuse me’ as she is a stranger.');
+  assert.equal(s1.check('Excuse me, Room 12?')[1].text, 'Ask the way: ‘How do I get to …?’');
+  assert.equal(s1.check('Excuse me, where is the room?')[2].text, 'Say the place: ‘Room 12’.');
 
   r = s2.check('Please speak slowly.');
   assert.equal(marks(r), '✓✓✗');
   assert.equal(r[1].text, 'You said ‘please’.');
-  assert.match(r[2].text, /^This could be better: ask it as a question, ‘Could you please …\?’/);
+  assert.match(r[2].text, /^Ask it as a question: ‘Could you please …\?’ It sounds kind\.$/);
   assert.equal(s2.check('Could you say it again?')[0].ok, false);
-  assert.equal(s2.check('Could you speak slowly?')[1].text, 'This could be better: add ‘Sorry’ or ‘please’, because it sounds polite to a stranger.');
+  assert.equal(s2.check('Could you speak slowly?')[1].text, 'Add ‘Sorry’ or ‘please’. It sounds polite.');
 
   r = s3.check('Past the Reception. Thank you.');
   assert.equal(marks(r), '✓✗✓');
-  assert.match(r[1].text, /also say ‘next to Accounts’/);
+  assert.match(r[1].text, /^Also say ‘next to Accounts’\. Then Meera can check it\.$/);
   r = s3.check('Just past the Reception, in front of Accounts. Thank you.');
-  assert.equal(r[1].text, 'Meera said ‘next to Accounts’. Use her place word, because it tells you where the room is.');
-  assert.equal(s3.check('Past the Reception, next to Accounts.')[2].text, 'This could be better: say ‘Thank you’, because she helped you.');
+  assert.equal(r[1].text, 'Meera said ‘next to Accounts’. Use her words.');
+  assert.equal(s3.check('Past the Reception, next to Accounts.')[2].text, 'Say ‘Thank you’. She helped you.');
   // relations on the wrong objects
   assert.equal(marks(s3.check('Next to the Reception, just past Accounts. Thank you.')), '✗✗✓');
 });
@@ -93,7 +93,7 @@ test('7.1 turn 4: name and one more thing', () => {
   const r = t4('I am Ravi.');
   assert.equal(marks(r), '✓✗');
   assert.equal(r[0].text, 'You said your name.');
-  assert.match(r[1].text, /add one more thing, like ‘This is my first day too’/);
+  assert.match(r[1].text, /^Add one more thing, like ‘This is my first day too\.’$/);
   assert.deepEqual(nameAndMore('I am new here.'), { hasName: false, more: true });
   assert.deepEqual(nameAndMore("I'm Ravi. This is my first day too."), { hasName: true, more: true });
 });
@@ -103,7 +103,7 @@ test('7.2 models pass; example "Slowly, please." fails only the question check',
   for (const [k, sc] of Object.entries(S72.scenes)) allPass(sc.check, sc.modelTexts, 'scene ' + k);
   const r = S72.scenes.A.check('Slowly, please.');
   assert.equal(marks(r), '✓✓✗');
-  assert.match(r[2].text, /‘Slowly’ alone sounds like an order\.$/);
+  assert.match(r[2].text, /^Ask it as a question: ‘Could you please …\?’ It sounds kind\.$/);
   assert.equal(S72.scenes.A.check('Sorry, could you speak slowly?')[1].text, 'You said ‘Sorry’.');
   assert.equal(marks(S72.scenes.C.check('Sorry, could you repeat that?')), '✗✗✓');
   // Scene D accepts any one of the three ways
@@ -137,28 +137,28 @@ test('7.3 worked examples', () => {
   const { A, B, C } = S73.calls;
   let r = A.gaps[0].check('Sorry, what time?');
   assert.equal(marks(r), '✓✗✓');
-  assert.equal(r[1].text, 'This could be better: add ‘Could you please repeat that?’, because it tells her clearly to say the time again.');
+  assert.equal(r[1].text, 'Add ‘Could you please repeat that?’');
   r = A.gaps[1].check('Ten-thirty. Thank you.');
   assert.equal(marks(r), '✗✓✓');
-  assert.match(r[0].text, /say the day too, ‘Thursday’/);
+  assert.match(r[0].text, /^Also say the day: ‘Thursday’\.$/);
   assert.equal(A.gaps[1].check('Thursday at 10:30, thank you')[1].ok, true);
   assert.equal(A.gaps[1].check('Thursday at half past ten. Thanks.')[1].ok, true);
-  assert.equal(A.gaps[1].check('Thursday at ten thirteen. Thank you.')[1].text, 'She said ‘ten-thirty’, half past ten. Say the time she said, because the time must be exact.');
+  assert.equal(A.gaps[1].check('Thursday at ten thirteen. Thank you.')[1].text, 'She said ‘ten-thirty’. Use her words.');
 
-  assert.match(B.gaps[0].check('Sorry, speak slowly please.')[2].text, /sounds like an order to your supervisor\.$/);
+  assert.match(B.gaps[0].check('Sorry, speak slowly please.')[2].text, /^Ask it as a question: ‘Could you please …\?’ It sounds kind\.$/);
   r = B.gaps[1].check('The boxes in front of the counter, the bags in front of the door.');
-  assert.equal(r[0].text, 'You said ‘in front of the counter’. He said ‘behind the counter’. This could be better: use his place word, because the place word tells you exactly where to put them.');
+  assert.equal(r[0].text, 'He said ‘behind the counter’. Use his words.');
   assert.equal(r[1].ok, true);
   r = B.gaps[1].check('The boxes behind the counter.');
-  assert.equal(r[1].text, 'This could be better: say where the bags go too, because he gave you two jobs.');
+  assert.equal(r[1].text, 'Also say where the bags go.');
   assert.equal(marks(B.gaps[1].check('Boxes in front of the door and bags behind the counter')), '✗✗');
 
   r = C.gaps[0].check('Sorry, could you please repeat that?');
   assert.equal(marks(r), '✗✓');
-  assert.match(r[0].text, /ask only for the part you missed, ‘Past what\?’/);
+  assert.match(r[0].text, /^Ask only for the part you missed: ‘Past what\?’$/);
   r = C.gaps[1].check('Just past the temple, next to the bank. Thank you.');
-  assert.equal(r[1].text, 'She said ‘across from the bank’. You said ‘next to the bank’. Use her place word, because it shows exactly where the shop is.');
-  assert.match(C.gaps[1].check('Just past the temple. Thank you.')[1].text, /say both parts, the temple and the bank/);
+  assert.equal(r[1].text, 'She said ‘across from the bank’. Use her words.');
+  assert.match(C.gaps[1].check('Just past the temple. Thank you.')[1].text, /^Say both parts: the temple and the bank\.$/);
 });
 
 // ---------- 7.5 ----------
@@ -167,34 +167,34 @@ test('7.5 models pass; map relations and contradictions', () => {
   allPass(checkC, S75.partC.modelTexts, 'part C');
   let r = checkB('I want a charger.');
   assert.equal(marks(r), '✗✗✗');
-  assert.equal(r[1].text, 'Add where it is: ‘It is behind the counter.’ A place word helps her find it.');
+  assert.equal(r[1].text, 'Add where it is: ‘It is in front of the red box.’');
   r = checkB('The phone charger in front of the counter. Is that clear?');
-  assert.equal(r[1].text, 'The charger is not in front of the counter. Look at the picture: it is behind the counter, in front of the red box.');
+  assert.equal(r[1].text, 'Look again: it is behind the counter, in front of the red box.');
   assert.equal(marks(checkB('Type-C charger behind the counter and behind the red box. Is that clear?')), '✓✗✓');
   r = checkC('Gandhi Hospital, behind the bus stand.');
-  assert.equal(r[1].text, 'The hospital is not behind the bus stand. Look at the map: it is near the bus stand, across from the petrol pump.');
-  assert.equal(r[2].text, 'End with a check: ‘Is that clear?’');
+  assert.equal(r[1].text, 'Look at the map: it is near the bus stand, across from the petrol pump.');
+  assert.equal(r[2].text, 'End with ‘Is that clear?’');
   assert.equal(marks(checkC('Gandhi Hospital, opposite the petrol pump. Is that clear?')), '✓✓✓');
 });
 
-test('7.5 Part A cards differ only in the place word; (b) is right', () => {
+test('7.5 Part A: one reply with a gap, three place words; ‘just past’ is right', () => {
   const a = S75.partA;
   assert.equal(a.options.find((o) => o.key === a.correct).place, 'just past');
-  assert.equal(a.options[0].text, 'The vegetable market. My house is across from the temple. Blue gate. Is that clear?');
-  assert.equal(new Set(a.options.map((o) => o.text.replace(o.place, ''))).size, 1);
-  assert.equal(a.hint('behind'), 'Look at the map. Your house is not behind the temple. Which place word shows where it is?');
+  assert.deepEqual(a.options.map((o) => o.place), ['across from', 'just past', 'behind']);
+  assert.equal(a.reply(a.options[0].place), 'The vegetable market. My house is across from the temple. Blue gate. Is that clear?');
+  assert.equal(a.hint('behind'), 'Your house is not behind the temple. Look at the map again.');
 });
 
 // ---------- 7.6 ----------
 test('7.6 Task 2: models pass, wrong joining word and missing idea are explained', () => {
   for (const c of S76.task2.cards) allPass(c.check, c.modelTexts, c.id);
   const [c1, c2, c3] = S76.task2.cards;
-  assert.equal(c1.check('I went to Room number 2, but it was the wrong room.')[0].text, 'You used ‘but’. It fits, because the second idea is different.');
-  assert.equal(c1.check('I went to Room number 2, and it was the wrong room.')[0].text, '‘and’ does not fit here. Is the second idea one more thing, a different idea, or a reason?');
+  assert.equal(c1.check('I went to Room number 2, but it was the wrong room.')[0].text, '‘but’ fits: the second idea is different.');
+  assert.equal(c1.check('I went to Room number 2, and it was the wrong room.')[0].text, '‘and’ does not fit. Is it one more thing, a different idea or a reason?');
   assert.equal(c1.check('I went to Room number 2. It was the wrong room.')[0].text, 'Join the two ideas with ‘and’, ‘but’ or ‘because’.');
-  assert.equal(c2.check('I asked Meera because I was lost.')[1].text, 'One idea is missing. Say both: ‘I asked a girl named Meera the way’ and ‘I did not know where Room 12 was’.');
+  assert.equal(c2.check('I asked Meera because I was lost.')[1].text, 'One idea is missing. Say both ideas.');
   assert.equal(c2.check("I asked Meera because I couldn't find Room 12")[1].ok, true);
-  assert.equal(c3.check('Meera is new and I am also new')[0].text, 'You used ‘and’. It fits, because it adds one more thing.');
+  assert.equal(c3.check('Meera is new and I am also new')[0].text, '‘and’ fits: it adds one more thing.');
 });
 
 // ---------- 7.7 ----------
@@ -214,11 +214,11 @@ test('7.7 small differences accepted; each ✗ has its reason', () => {
   assert.equal(marks(r1.check('Can I come but I am busy until 5 P.M?')), '✓✓✓'); // a question mark is a valid ending
   let r = r1.check('i want to come and I am busy until 5 P.M');
   assert.deepEqual(r.map((l) => l.text), [
-    '‘and’ does not fit here. Is the second idea one more thing, a different idea, or a reason?',
+    '‘and’ does not fit. Is it one more thing, a different idea or a reason?',
     'Both ideas are in your sentence.',
     'Start with a capital letter.',
     'End with a full stop.',
   ]);
   assert.equal(r2.check('Yes, please buy a notebook and a pencil.')[1].text, 'One idea is missing. Look at the idea cards again.');
-  assert.equal(r3.check('I need them because I am a new student.')[0].text, 'You used ‘because’. It fits, because it gives the reason.');
+  assert.equal(r3.check('I need them because I am a new student.')[0].text, '‘because’ fits: it gives the reason.');
 });
