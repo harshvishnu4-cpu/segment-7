@@ -56,7 +56,7 @@ export const S74 = {
     },
     {
       id: 'canteen', clip: 's74.sent.5',
-      text: 'The Library is opposite the canteen. Students buy tea and food there.',
+      text: 'The library is opposite the canteen. Students buy tea and food there.',
       word: 'canteen', clues: ['buy tea and food'],
       prompt: prompt('canteen'),
       options: opts('It is a room where students write exams.', 'It is a place where you buy food.', 'It is a place where people park their cars.'),

@@ -55,9 +55,10 @@ export const S72 = {
       models: ['s72.a.m1', 's72.a.m2'],
       modelTexts: ['Sorry, could you please speak a bit slowly?', 'Excuse me, can you say that slowly, please?'],
       answer: {
-        question: 'How many days?', options: ['3', '5', '7'], correct: '5',
+        // numbers one to nine in words (reviews of 10 and 14 December 2026)
+        question: 'How many days?', options: ['three', 'five', 'seven'], correct: 'five',
         right: 'Yes, five days.',
-        hint: { 3: 'Listen to the slow version again. Count the days.', 7: 'Listen to the slow version again. Count the days.' },
+        hint: { three: 'Listen to the slow version again. Count the days.', seven: 'Listen to the slow version again. Count the days.' },
         reveal: 'It is five. He said, ‘For five days.’',
       },
     },
@@ -83,9 +84,9 @@ export const S72 = {
       models: ['s72.c.m1', 's72.c.m2'],
       modelTexts: ['Sorry, which counter?', 'Excuse me, what counter did you say?'],
       answer: {
-        question: 'Which counter?', options: ['4', '14', '40'], correct: '4',
+        question: 'Which counter?', options: ['four', 'fourteen', 'forty'], correct: 'four',
         right: 'Yes, counter four.',
-        hint: { 14: 'Four, not fourteen or forty. Listen to the end of the number.', 40: 'Four, not fourteen or forty. Listen to the end of the number.' },
+        hint: { fourteen: 'Four, not fourteen or forty. Listen to the end of the number.', forty: 'Four, not fourteen or forty. Listen to the end of the number.' },
         reveal: 'It is four. She said, ‘Go to counter four.’',
       },
     },
@@ -97,9 +98,9 @@ export const S72 = {
       models: ['s72.d.m1', 's72.d.m2'],
       modelTexts: ['Excuse me, which platform?', 'Sorry, what platform did you say?'],
       answer: {
-        question: 'Which platform?', options: ['3', '4', '13'], correct: '3',
+        question: 'Which platform?', options: ['three', 'four', 'thirteen'], correct: 'three',
         right: 'Yes, platform three.',
-        hint: { 4: 'Four-forty is the time. Which platform?', 13: 'Three, not thirteen. Listen again.' },
+        hint: { four: 'Four-forty is the time. Which platform?', thirteen: 'Three, not thirteen. Listen again.' },
         reveal: 'It is three. He said, ‘Platform three.’',
       },
     },

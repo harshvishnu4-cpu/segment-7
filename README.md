@@ -43,7 +43,7 @@ link appears beside the reset link; otherwise there is nothing else there.
 ## Tests
 
 ```bash
-npm test                          # 64 unit tests (text checks, state machines, the speech check, the server and the hosted functions, the stages screen's copy, the review's points)
+npm test                          # 65 unit tests (text checks, state machines, the speech check, the server and the hosted functions, the stages screen's copy, the review's points)
 
 PORT=8717 node tools/serve.mjs &       # the browser tests expect the app on port 8717
 npm install                       # once: installs playwright-core (drives your installed Chrome)
@@ -53,11 +53,11 @@ npm run test:e2e                  # 25 browser scenarios; screenshots go to test
 
 Set `SEG7_URL` to test against another address. Set `ONLY=7.4` to run only the scenarios whose name contains "7.4".
 
-### Results of the last run (10 December 2026, macOS, Node 24, Google Chrome headless)
+### Results of the last run (14 December 2026, macOS, Node 24, Google Chrome headless)
 
 | Suite | Result |
 |---|---|
-| Unit: `tests/unit/*.test.mjs` | 64 passed, 0 failed |
+| Unit: `tests/unit/*.test.mjs` | 65 passed, 0 failed |
 | Browser: `tests/e2e/run.mjs` | 25 passed, 0 failed |
 
 The browser scenarios cover: the stages screen (seven open stages; Swiftee on the chosen dot,
@@ -314,7 +314,7 @@ cream stages with solid "lip" shadows, the winding learning path).
   turns green, Swiftee sits on its dot, and a green line runs from "Your 7 stages" out to the
   left, down and in to Swiftee. Choosing another stage moves the line and Swiftee flies there.
   On the right, one large white card: the stage title in very large type, a short description,
-  two boxes (what there is to do, and the time limit), the navy Start button with a play disc,
+  two boxes (what there is to do, and the same “About 7 minutes” as the list), the navy Start button with a play disc,
   and the stage picture in a dashed ring. Word cards and the local reset link are under the
   list. On a phone the card comes under the list, and choosing a stage scrolls to it.
 - **Testing menu.** The hamburger is at the bottom left of the page, where the guide puts its
@@ -536,6 +536,32 @@ applied, except where noted under "Not done" below. The words in quotes are the 
 - **The "corridor" word card** (cut from the supplied vocabulary sheet) was not edited.
 - Lines that are not check feedback (the narrator's lines, the "Well done" lines, the results
   intro in 7.1) were not shortened, because the review did not ask for it.
+
+## Second review of 14 December 2026
+
+`Segment7_Second_Review.pdf`. The content points were applied:
+
+- **Stages screen:** the card shows the same time as the list (“About 7 minutes”), not the
+  9-minute countdown, so the screen no longer shows two different times.
+- **7.2:** the answer cards are in words: “three / five / seven” in Scene A. By the same rule
+  (numbers one to nine in words), Scene C is “four / fourteen / forty” and Scene D is “three /
+  four / thirteen”. Scene B keeps “12 / 21 / 31”, which are above nine.
+- **7.3 Call C, gap 1:** ‘just past’ in single quotes, like the other instructions.
+- **7.4 Sentence 5:** “The library is opposite the canteen.” (small “l”), on screen and in the
+  clip text.
+- **7.5 checklist card:** line 5 is “Check: ‘Is that clear?’”.
+- **7.6 Answer 1:** “I went to Room 2.”; the two good answers say “Room 2” too, and their
+  audio was rebuilt. “Room number 2” is still accepted when the learner says it.
+
+Not done yet:
+
+- **7.1 Stop 3** still holds the Stop 2 picture: the still of Meera pointing down the corridor
+  has not been supplied.
+- **The Template section** (an opening scene in every stage with her words under the picture,
+  the timer starting after it, a Hint button with Swiftee, 7.4, 7.6 and 7.7 in the
+  instruction-panel / visual-left / answers-right layout, every feedback line in the bottom
+  bar, no tile behind the stage picture, no browser storage and progress through the platform
+  bridge) and the final pictures (7.1 video, 7.5 Part B shelf, 7.5 Part C auto-rickshaw and map).
 
 ## Source inconsistencies, and what the build does
 

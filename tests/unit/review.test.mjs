@@ -72,6 +72,18 @@ test('wording asked for in the review', () => {
   for (const s of STAGES) assert.match(s.time, /^About \d+ minutes$/);
 });
 
+test('second review (14 December 2026): wording', () => {
+  assert.deepEqual(S72.scenes.A.answer.options, ['three', 'five', 'seven']);
+  for (const sc of Object.values(S72.scenes)) for (const o of sc.answer.options) assert.ok(!/^[1-9]$/.test(o), `${o}: one to nine in words`);
+  assert.equal(S73.calls.C.gaps[0].instruction, 'You missed the place after ‘just past’. Ask for only that part. Be polite.');
+  assert.ok(S74.sentences[4].text.startsWith('The library is opposite the canteen.'));
+  assert.equal(S75.card.lines[4].text, 'Check: ‘Is that clear?’');
+  assert.equal(S76.task2.cards[0].ideas[0], 'I went to Room 2.');
+  assert.ok(S76.task2.cards[0].modelTexts.every((t) => !t.includes('number')));
+  assert.equal(S76.task2.cards[0].check('I went to Room 2, but it was the wrong room.').every((l) => l.ok), true);
+  for (const [id, c] of Object.entries(CLIPS)) assert.ok(!/"/.test(c.text) && !/Room number/.test(c.text), id);
+});
+
 test('7.5 Parts B and C: a checklist with labels, and a tip for each empty line', () => {
   const lines = S75.partB.check('I want a phone charger. Is that clear?');
   assert.deepEqual(lines.map((l) => l.ok), [true, false, true]);

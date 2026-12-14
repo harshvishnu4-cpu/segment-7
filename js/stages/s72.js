@@ -58,7 +58,7 @@ async function answer(ctx, key, outcome) {
   audioBtn.addEventListener('click', playSlow);
   const first = playSlow(); // plays once by itself; the cards are open straight away
   await choiceTask(ctx, panel, {
-    question: a.question, layout: 'numbers',
+    question: a.question, layout: a.options.every((o) => /^\d+$/.test(o)) ? 'numbers' : 'numbers spelled', // digits, or numbers in words
     options: a.options.map((o) => ({ key: o, label: o })),
     correct: a.correct, right: a.right, hint: (k) => a.hint[k], reveal: a.reveal,
   });

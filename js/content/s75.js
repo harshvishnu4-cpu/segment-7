@@ -91,7 +91,7 @@ export const S75 = {
       { icon: 'icon.check-key', alt: 'A key', text: 'Say the key word clearly.', example: '‘vegetable market’' },
       { icon: 'icon.check-pin', alt: 'A map pin', text: 'Add a place or a detail.', example: '‘just past the temple’, ‘blue gate’' },
       { icon: 'icon.check-point', alt: 'A pointing finger', text: 'Show or point if you can.' },
-      { icon: 'icon.check-question', alt: 'A question mark', text: 'Check: “Is that clear?”', example: '‘Is that clear?’' },
+      { icon: 'icon.check-question', alt: 'A question mark', text: 'Check: ‘Is that clear?’', example: '‘Is that clear?’' },
     ],
   },
   allOkText: 'Well done. You said it another way.',

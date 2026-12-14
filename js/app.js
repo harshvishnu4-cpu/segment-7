@@ -330,7 +330,8 @@ function menu() {
         h('p', { class: 'card-about' }, info.about),
         h('ul', { class: 'card-facts' },
           h('li', {}, h('b', {}, String(info.count[0])), h('span', {}, info.count[1])),
-          h('li', {}, h('b', {}, `${Math.round(def.limitSec / 60)} min`), h('span', {}, 'time limit'))),
+          // the same time as the list beside it, not the countdown (review of 14 December 2026)
+          h('li', {}, h('b', {}, def.time.replace(/ minutes$/, '')), h('span', {}, 'minutes'))),
         h('div', { class: 'card-actions' }, go)),
       h('div', { class: 'card-art', 'aria-hidden': 'true' }, art));
   }

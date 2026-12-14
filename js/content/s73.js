@@ -141,7 +141,7 @@ export const S73 = {
       lines: ['s73.c.1', 's73.c.2', 's73.c.3'],
       gaps: [
         {
-          instruction: 'You missed the place after "just past". Ask for only that part. Be polite.',
+          instruction: 'You missed the place after ‘just past’. Ask for only that part. Be polite.',
           check: run([C.part, polite('she')]),
           models: ['s73.c.g1.m1', 's73.c.g1.m2'],
           modelTexts: ['Sorry, just past what?', 'Sorry, past which place?'],

@@ -119,7 +119,7 @@ test('7.2 answer cards: correct option and per-option hints exist', () => {
     for (const o of a.options.filter((x) => x !== a.correct)) assert.ok(a.hint[o], `hint for ${o}`);
   }
   assert.equal(S72.scenes.B.answer.hint[12], 'Not 12. The numbers are swapped. Listen again.');
-  assert.equal(S72.scenes.D.answer.hint[4], 'Four-forty is the time. Which platform?');
+  assert.equal(S72.scenes.D.answer.hint.four, 'Four-forty is the time. Which platform?');
 });
 
 test('7.2 lapse restarts that scene only', () => {

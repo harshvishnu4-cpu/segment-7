@@ -24,11 +24,11 @@ const ideasLine = (ok, a, b) => ({
 const cards = [
   {
     id: 'card1', question: 's76.sana.q1', questionText: 'How is your first day at the institute going?',
-    ideas: ['I went to Room number 2.', 'It was the wrong room.'],
+    ideas: ['I went to Room 2.', 'It was the wrong room.'], // the door and the story say Room 2 (review of 14 December 2026)
     expected: 'but',
     hasIdeas: (n) => /\broom (number |no )?two\b/.test(n) && has(n, 'wrong'),
     models: ['s76.m1a', 's76.m1b'],
-    modelTexts: ['I went to Room number 2, but it was the wrong room.', 'I walked into Room number 2, but it was the wrong room.'],
+    modelTexts: ['I went to Room 2, but it was the wrong room.', 'I walked into Room 2, but it was the wrong room.'],
     reason: '‘But’ fits: you went to the room, but it was the wrong one.',
   },
   {

@@ -180,11 +180,12 @@ await step('7.2: fast audio once (no replay), skip still unlocks slow, hint rule
   await waitScreen(p, 3);
   expect((await text(p, '.bubble-panel')).includes('Good. You asked, and now you will hear it slowly.'), 'then-line');
   expect(await p.locator('.audio-chip.slow').isEnabled(), 'slow version can be replayed');
-  await p.locator('.card-option[data-key="3"]').click();
+  expect((await p.locator('.options .option-text').allTextContents()).join('|') === 'three|five|seven', 'answer cards in words');
+  await p.locator('.card-option[data-key="three"]').click();
   await p.waitForSelector('.feedback.tone-better');
   expect((await text(p, '.choice-feedback')).includes('Listen to the slow version again. Count the days.'), 'hint after first wrong');
   expect(await btn(p, 'Continue').count() === 0, 'not finished after one wrong');
-  await p.locator('.card-option[data-key="7"]').click();
+  await p.locator('.card-option[data-key="seven"]').click();
   await p.waitForFunction(() => document.querySelector('.choice-feedback')?.textContent.includes('It is five. He said, ‘For five days.’'));
   await shot(p, '7.2-sceneA-answer.png');
   await click(p, 'Continue');
@@ -213,7 +214,7 @@ await step('7.2: fast audio once (no replay), skip still unlocks slow, hint rule
   await p.waitForSelector('.heard .checks');
   expect(await marks(p) === '✓✓✓', 'scene C model 2');
   await click(p, 'Continue');
-  await p.locator('.card-option[data-key="4"]').click();
+  await p.locator('.card-option[data-key="four"]').click();
   await click(p, 'Continue');
   // D: two silences
   await say(p, ''); await p.waitForFunction(() => document.querySelector('.mic-status')?.textContent.includes('I did not hear you'));
@@ -221,9 +222,9 @@ await step('7.2: fast audio once (no replay), skip still unlocks slow, hint rule
   await p.waitForSelector('.question');
   const log2 = await p.evaluate(() => window.__seg7.media.log);
   expect(log2.includes('s72.d.m1') && log2.includes('s72.d.m2') && log2.includes('s72.d.slow'), 'second silence: model plays, slow unlocks');
-  await p.locator('.card-option[data-key="4"]').click();
+  await p.locator('.card-option[data-key="four"]').click();
   await p.waitForFunction(() => document.querySelector('.choice-feedback')?.textContent.includes('Four-forty is the time. Which platform?'));
-  await p.locator('.card-option[data-key="3"]').click();
+  await p.locator('.card-option[data-key="three"]').click();
   await click(p, 'Continue');
   await click(p, 'Continue'); // narrator bridge
   await done(p, '7.2');
