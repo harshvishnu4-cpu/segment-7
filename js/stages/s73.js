@@ -2,7 +2,8 @@
 // 1 intro · 2 Call A gap 1 · 3 Call A gap 2 · 4 teaching card · 5 Call B · 6 Call C + bridge.
 import { h, button, once, firstClick } from '../core/dom.js';
 import { S73 } from '../content/s73.js';
-import { split, bubblePanel, narrate, feedback, stepList, continueButton, learnerLine, img, panelShown } from '../ui/common.js';
+import { split, bubblePanel, narrate, feedback, stepList, continueButton, learnerLine, img, panelShown, opening } from '../ui/common.js';
+import { PATH } from '../content/path.js';
 import { speakingTurn } from '../ui/speaking.js';
 import { createCall } from '../ui/call.js';
 
@@ -81,19 +82,8 @@ async function wholeCall(ctx, key, opts) {
 
 export default {
   screens: [
-    // Screen 1: intro, the narrator on screen with the three faces in small circles
-    async (ctx) => {
-      const card = bubblePanel('plain');
-      card.classList.add('intro-card');
-      const start = button('Start', 'btn primary');
-      card.append(h('h2', { class: 'panel-title' }, S73.title),
-        h('ul', { class: 'faces' }, Object.values(S73.calls).map((c) => h('li', {}, h('span', { class: 'face-circle' }, img(c.face, c.alt)), h('span', {}, c.name)))),
-        h('div', { class: 'row end' }, start));
-      ctx.root.append(h('div', { class: 'center-stage' }, card));
-      narrate(ctx, 's73.n.intro').catch(() => {});
-      await once(start, 'click', ctx.signal);
-      ctx.media.stop();
-    },
+    // Screen 1: the opening scene (LAYOUT-FORMATS F2): the clinic receptionist, her words, Start
+    (ctx) => opening(ctx, { ...PATH['7.3'].opening, whole: true }),
     // Screen 2: Call A, gap 1 (ask for the time again)
     async (ctx) => {
       const { c, call, panel } = callScreen(ctx, 'A');

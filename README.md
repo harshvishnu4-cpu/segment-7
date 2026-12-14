@@ -12,8 +12,8 @@ are marked placeholders. See [ASSET_REPORT.md](ASSET_REPORT.md) for what is stil
 this can be called production-ready.
 
 The words, the screen order and the feedback rules come from the specification (`CLAUDE.md`).
-The layout and visual format come from the design reference (`DESIGN.md`): see
-[Layout and format](#layout-and-format).
+The layout and visual format come from `LAYOUT-FORMATS.md` (the Segment 6 layout spec), with
+the earlier design guide (`DESIGN.md`) filling gaps: see [Layout and format](#layout-and-format).
 
 ## Run it
 
@@ -62,20 +62,23 @@ Set `SEG7_URL` to test against another address. Set `ONLY=7.4` to run only the s
 
 The browser scenarios cover: the stages screen (seven open stages; Swiftee on the chosen dot,
 the green line, the card's description; choosing another stage moves them); the header (one
-row inside the stage panel in the guide's order, no controls left in the stage frame, Listen
-plays the last line again, the timer ring fills); the instruction in the panel on top; 7.1 (three coached turns, teaching card, four uncoached
+row inside the stage panel in the order of `LAYOUT-FORMATS.md`, the Hint pill hidden until a
+wrong try, no controls left in the stage frame, Listen plays the last line again, the timer
+ring fills once the opening is over); the opening scene of every stage (the picture shown
+whole, her words under it, Start only when she has finished, the timer still until then); the
+question card on the left and the feedback in the toast at the top; 7.1 (three coached turns, teaching card, four uncoached
 turns with deferred checks, one retry; first and second silence); 7.2 (fast audio plays once,
 Skip still unlocks the slow audio, hint rule); 7.3 (six gaps, teaching card after Call A,
 optional call replay); 7.4 (five questions, highlighting, pop-up, ten flip cards); 7.5
 (branching call with conditional faces, checklist, map relations); 7.6 (find four joining
-words, tag each occurrence on its own, three spoken answers; the answer screen as one centred
-column, with the side panel only for typing and feedback); 7.7 (Send only with a joining
+words, tag each occurrence on its own, three spoken answers; on the answer screens the
+instruction is in the question card and the mic is under the two ideas in the visual card); 7.7 (Send only with a joining
 word, four replies checked, edit and resend, no Compare screen); timer expiry in 7.2 and 7.7;
 pause with real audio playing; a clip that fails to load; navigation, resume and reset; the
 microphone with a fake device; a blocked microphone; the speech check against a stand-in
 service (the recording is posted as WAV, the words come back, the "clear" and "polite" lines,
 and the typed fallback when the service does not answer); a 390×844 phone viewport for every
-stage; and a check that every request goes to the local server and that the only one that is
+stage, with the stage frame inside the panel; and a check that every request goes to the local server and that the only one that is
 not a GET is the recording posted in the speech-check scenario.
 
 The automated tests never call the real speech service, whatever key the server has: the
@@ -101,7 +104,7 @@ sentence and silence each came back as expected in 7.1 and 7.2.
 - Only Chrome was driven. Safari and Firefox were not tested. The layout relies on container
   query units (Chrome 105, Safari 16, Firefox 110 or newer).
 - The look was checked by eye on screenshots of every screen at 1280 × 720 and of several at
-  390 × 844. It was not measured pixel by pixel against `DESIGN.md`, and it was not checked at
+  390 × 844. It was not measured pixel by pixel against `LAYOUT-FORMATS.md`, and it was not checked at
   960 × 540, 1440 × 900 or with the platform's course outline open (about 1060 px wide).
 
 ## How speaking works, and privacy
@@ -218,7 +221,7 @@ Add these to the URL, for example `http://localhost:8080/?fast=1&speech=typed#/s
 
 | Switch | Effect |
 |---|---|
-| `?fast=1` | Skips audio playback, waits, entrances, the launch cover and the narrator's zoom |
+| `?fast=1` | Skips audio playback, waits, entrances and the launch cover; Start on the opening scene can be pressed at once |
 | `?limit=20` | Sets the stage countdown to 20 seconds |
 | `?speech=typed` | Forces the typed rehearsal |
 | `?speech=record` | Forces record, then type |
@@ -227,7 +230,7 @@ Add these to the URL, for example `http://localhost:8080/?fast=1&speech=typed#/s
 ### Testing menu: go to any page
 
 A round button with three lines (a hamburger) sits in the bottom left corner of the page, where
-`DESIGN.md` puts its jump menu; the list opens above it. It is for testing only and is not part
+the layout guide puts its jump control; the list opens above it. It is for testing only and is not part
 of the learner's module.
 
 - **Click it** to open the list of pages: the learning path, then every screen of every stage
@@ -258,7 +261,7 @@ api/                           the same two routes for Vercel (speech-status, sp
 js/app.js                      stages screen, routing, stage shell: header (dots, pause, listen, timer), frame, lapse
 js/ui/cover.js                 the launch cover between the stages screen and a stage
 dev-menu/                      testing menu (hamburger, bottom left); delete the folder and its line in index.html to remove it
-js/vendor/gsap.min.js          GSAP, stored locally; drives the narrator's context screen and its zoom
+js/vendor/gsap.min.js          GSAP, stored locally; drives the fades of the opening scene and the cards
 js/config.js                   stage list, countdowns, mic timings (tunable, no curriculum copy)
 js/core/                       clock, media, speech, text checks, state machines, storage, assets
 js/ui/                         speaking panel, choice cards, call screen, storyboard, shared parts
@@ -266,7 +269,7 @@ js/content/                    curriculum data per stage: copy, accepted answers
 js/content/clips.js            every spoken line, with speaker and style
 js/content/path.js             the stages screen: each stage's description, activity word, count and picture
 js/stages/                     the screen flow of each stage
-assets/source/                 the 27 Drive pictures and the narrator picture, untouched
+assets/source/                 the 27 Drive pictures and the narrator picture (no longer shown), untouched
 assets/img/                    pictures derived from them (resized, cropped)
 assets/audio/                  development text-to-speech clips
 assets/manifest.json           semantic ID → local file, for every picture and clip
@@ -275,109 +278,102 @@ tools/                         scripts that rebuild images, audio, manifest and 
 tests/                         unit tests and browser scenarios
 ```
 
-The specification (`CLAUDE.md`) is the source of all learner-facing text. The design guide
-(`DESIGN.md`, the Segment 6 guide given on 10 December 2026) is the source of the layout and
-format. Neither is stored in this folder.
+The specification (`CLAUDE.md`) is the source of all learner-facing text. `LAYOUT-FORMATS.md`
+(given on 14 December 2026) is the source of the layout and format, and `DESIGN.md` (given on
+10 December 2026) fills its gaps. None of them is stored in this folder.
 
 ## Layout and format
 
-Taken from `DESIGN.md`. On 10 December 2026 the project owner gave a new `DESIGN.md`, the
-design guide of Segment 6 ("Finding Information"), to use for the design, layout and format of
-this segment. It replaces the earlier design reference (black page and top bar, Switzer titles,
-cream stages with solid "lip" shadows, the winding learning path).
+Taken from `LAYOUT-FORMATS.md`. On 14 December 2026 the project owner gave `LAYOUT-FORMATS.md`
+("Segment 6 · Layout Formats (exact spec)"), the exact screen geometry of Segment 6 at
+1280 × 720. Where it and the earlier `DESIGN.md` (given on 10 December 2026) disagree, the owner
+chose `LAYOUT-FORMATS.md` everywhere, also where the second review had asked for `DESIGN.md`'s
+bottom feedback bar and the narrator's opening scene. `DESIGN.md` only fills gaps. The
+specification still decides what is on screen: the words, the order of the screens, the answers
+and the feedback.
 
-- **Shell.** A navy page frame (`#0E1A40`) around one light stage panel (`#F3F4F6`, 28 px
-  corners). The header is inside the panel. The page never scrolls.
-- **Header.** On the left: back, the progress dots and the stage title. On the right: Practice
-  (7.2 to 7.7), pause, listen and the timer. Dots are green when done, a long navy bar for the
-  current screen and grey ahead; seen screens can be tapped. **Listen** plays the last line of
-  the current screen again (it is greyed until a line has played). The **timer** is a half ring
-  that fills as the time is used, with the time left under it, amber for the last 30 seconds.
-- **Screen layout.** The instruction panel on top (white, with a blue left edge, holding only
-  the instruction), the visual card on the left (picture, call, map or chat), the answer card on
-  the right, and the feedback bar at the bottom on screens with answer cards. The bar's space is
-  kept free while it is in use, so it never covers the task and the screen does not jump.
-  Teaching, intro and end cards are one white card on the panel. No picture sits behind a
-  question: each picture is inside its own card.
-- **Type and colour.** Outfit throughout (Switzer is no longer used and its file was removed).
-  Navy for text and primary buttons; accent blue (`#3557C5`) for selection, focus and the
-  instruction's edge; green on `#DCF6E6` with a tick for right; amber on `#FDF2DF` with a bulb
-  for "not quite" and "here it is"; yellow for highlights. Corners of 28, 20 and 14 px; soft
-  shadows only.
-- **The narrator.** At the start of each stage she has her opening scene (below). Inside the
-  stages she is not on screen: only her voice, while the screen dims and blurs a little and the
-  card she is talking about stays sharp with a soft blue ring.
-- **Stages screen** (laid out after a reference picture of the Segment 9 stages screen that the
-  project owner gave on 10 December 2026). On the left: "Segment 7", the segment title, "Your 7
-  stages" and the stages on a grey line (number, dot, name, then the kind of activity and the
-  time, "Up next" in green). The chosen stage's name and time sit on a white card, its number
-  turns green, Swiftee sits on its dot, and a green line runs from "Your 7 stages" out to the
-  left, down and in to Swiftee. Choosing another stage moves the line and Swiftee flies there.
-  On the right, one large white card: the stage title in very large type, a short description,
-  two boxes (what there is to do, and the same “About 7 minutes” as the list), the navy Start button with a play disc,
-  and the stage picture in a dashed ring. Word cards and the local reset link are under the
-  list. On a phone the card comes under the list, and choosing a stage scrolls to it.
-- **Testing menu.** The hamburger is at the bottom left of the page, where the guide puts its
-  jump menu (see "Testing menu").
-- **Scaling.** Inside the 16:9 stage frame every size is a share of the frame's width with a
-  pixel minimum (nothing that can be tapped is under 44 px). When the window is taller than it
-  is wide, the parts stack: instruction, picture card, answer card, feedback bar.
+- **Shell.** A navy page frame (`#0E1A40`) around one light panel (`#F3F4F6`, inset 10 px, 28 px
+  corners). The header is inside the panel. Under it, the content area: 1160 × 586 at 1280 × 720,
+  and the same shape at every other size. The page never scrolls.
+- **Header.** On the left: back (38 px), the progress dots (10 px; the current screen is a navy
+  bar, done screens are green; seen screens can be tapped), the stage's own small picture, and
+  the stage title with a small "Practice" tag after it (7.2 to 7.7). On the right: the **Hint**
+  pill with Swiftee, which shows only after a wrong try and gives the hint again; pause; listen
+  (plays the last line of the screen again); and the **timer**, a half ring that fills as the
+  time is used, with the time left under it, amber for the last 30 seconds and red at 0. The
+  timer starts when the learner presses Start on the opening scene.
+- **Two cards (G1)** on every task screen: the **question card** on the left (445 px wide at
+  1280, white, 28 px corners, a thin ring) holds the instruction or question, the answers, the
+  typing box and the result of a check; the **visual card** on the right (691 px, white, 22 px
+  corners, a soft shadow) holds what the learner looks at: the picture or video, the call
+  screen, the map, the sentence or the chat. The mic stands on the visual card (see "The
+  microphone"). When there is nothing to put in the question card, the visual card has the whole
+  width.
+- **One teaching card (G4)** for learning screens: one white card over the whole content area,
+  with its content centred. Teaching cards, the 7.5 checklist and the end-of-stage lines use it.
+- **Answers to pick (Type 2).** Rows 54 px tall with a letter chip (A, B, C). Right: green with a
+  tick. Wrong: red with a cross.
+- **Feedback toast.** After an answer the feedback shows at the top centre, over the header,
+  in a white card with Swiftee and a small badge: a tick on green for right, a bulb on amber for
+  "not quite", a bulb on blue for "here it is", a speaker on grey for information. Its width
+  follows the space between the dots and the Hint pill (280 to 760 px). While it shows, the dots
+  and the title fade out. "Try again", "Next" and "Continue" sit inside it on the screens where
+  the feedback is in the toast.
+- **Buttons.** Primary buttons are navy with a 4 px darker lip under them.
+- **Stages screen (F1).** On the left: "Segment 7" (13 px, grey), the segment title (34 px), "Your
+  7 stages" and the stages on a grey line: number, a 20 px dot (green with a pale green halo when
+  done), name (18 px) and the kind of activity with the time ("Up next" in green). The chosen
+  stage's name sits on a white card and Swiftee sits on its dot, with a green line from "Your 7
+  stages" to it. On the right, one large white card (48 × 56 px padding): the stage name
+  (53.76 px), a short description (26 px), two boxes (110 × 85 px), the navy Start button
+  (68 px tall, white play disc) and the stage picture on a tilted tile inside a dashed ring and
+  a solid ring in the stage's colour.
+- **Opening scene (F2)** at the start of every stage (see below).
+- **Testing menu.** A white round button with a navy icon at the bottom left of the page (see
+  "Testing menu").
+- **Taller than wide.** The question card comes first, the visual card under it.
 
-`DESIGN.md` describes another segment's build, and in some places it disagrees with the
-specification or with earlier requests of the project owner. The specification still decides
-what is on screen and the guide how it looks. These are the places where the build differs from
-the guide:
+These are the places where the build differs from `LAYOUT-FORMATS.md` (or from `DESIGN.md`
+where `LAYOUT-FORMATS.md` says nothing):
 
-| `DESIGN.md` | This build | Why |
+| Guide | This build | Why |
 |---|---|---|
-| No Next buttons: each screen moves on by itself | Continue and Next buttons are kept where the specification has them; on screens with a feedback bar the button sits at the bar's right end | The specification's screen flow has them, and with no spoken feedback there is nothing to time an automatic move by |
-| Hint button in the header after the first wrong try, with a small Swiftee | Not added | The specification's hint rule already gives the hint in the feedback line after the first wrong try |
-| The narrator speaks the feedback | Feedback is shown, not spoken | No feedback recordings exist; making them would add new audio lines |
-| Feedback bar headings "That's it!", "Not quite", "Here it is" | The bar's colours and icons with the specification's own feedback lines | Learner-facing words come from the specification only |
-| Narrator as a transparent, lip-synced video; Kokoro `hf_alpha` voice | The supplied still narrator picture; the development text-to-speech clips | Neither the videos nor Kokoro clips were supplied |
-| Her words under the picture in the opening scene | Shown only for the lines the specification lists as subtitles | The specification keeps the narrator's long lines audio only |
-| Animated Swiftee files, several moods; a celebrating Swiftee when a stage is done | Two still Swiftee pictures from the project owner's Swiftee set (standing; wings up while it flies), on the stages screen only. No stage-done pop-up | The animated files are not on this computer; a celebration screen would be an extra screen and a reward |
-| A 3D icon for each stage in the dashed ring | Each stage's own artwork where it has some (the raised hand from 7.1's teaching card, the "Again" bubble from 7.2's, the corridor word card for 7.4, the joining-words picture for 7.6), shown whole. 7.3, 7.5 and 7.7 have no such picture, so they get the app's phone, speech-bubble and send icons on a tile in the style of the word cards | No stage icons were supplied for Segment 7; the checklist and chat pictures are marked "layout reference only" |
-| A short description on the stage card | Sentences taken word for word from the stage's opening narrator line (a unit test checks this) | The specification has no separate description. The narrator still says the whole line, audio only, in the stage |
-| An activity word under each stage ("Watch", "Learn", "Listen"…) and a count on the card ("5 gaps to fill") | Watch, Listen, Speak, Read, Speak, Learn, Write; and 7 turns to speak, 4 scenes, 6 gaps to fill, 5 sentences, 3 parts, 3 answers to say, 4 replies to write | These labels are not in the specification (`js/content/path.js`); the counts were checked against the stage content |
-| No "Practice" on the stages screen | Practice is shown in each stage's header only | The specification's Practice tag stays where the learner works |
-| No paragraph under the segment title | The segment's one-line introduction ("The room list told Ananya…") is no longer shown on this screen | As in the reference; each stage card now has its own description |
-| No "Practice" chip | No chip in the instruction panel; a small Practice tag in the header | The specification requires the tag; the guide removes it only from the instruction panel |
+| Pictures fill their box (`cover`) | Every picture is shown whole, on a blurred copy of itself where the shapes differ | The project owner asked that no picture be cropped |
+| The opening picture with Ananya placed on it, and a "Look at the room list" button | The stage's own picture, and "Start" | Segment 7's pictures already show the people; the button's words are Segment 6's |
+| In G1 the question card has a picture under the question | The question card holds the question and answers; the picture is in the visual card | Segment 7's tasks are about the picture, call, map or chat, which need the larger card; and the mic stands on the picture at the owner's request |
+| No "Practice" tag | A small Practice tag after the title on 7.2 to 7.7 | The specification requires the tag |
+| No narrator figure; her words under the opening picture | No narrator figure. Her words are shown under the opening picture, sentence by sentence as she says them, and on the card while she says the link line at the end of a stage. Inside a stage, only her voice | The specification keeps her long lines audio only, but with no figure on screen the end cards would be empty; the guide shows the opening caption |
+| "Next question" in the toast; 3 tries on some question types | The specification's own buttons ("Next", "Continue", "Try again") and its own rule: a hint after the first wrong answer, then the answer | Learner-facing words and try rules come from the specification |
+| Stage colours given for Segment 6 | Seven colours chosen for Segment 7's stages (`colour` in `js/content/path.js`) | None were given for this segment |
+| Learning screens in one teaching card | The 7.4 word cards are a grid of cards on the panel, not inside one white card | The cards are white themselves; a white card around them would hide their edges |
+| Progress saved only through the platform (`SAA.saveState`); no browser storage | Progress in this browser's local storage, with the reset link | The specification asks for local storage and a local reset; `saa-bridge.js` is not on this computer |
+| Platform packaging (`saa-bridge.js`, `activity_event`, module ZIP) | Not done | Not part of this request; listed under "Unresolved issues" |
+| No server calls | The optional speech check | Added earlier at the project owner's request; off without a key |
+| Narrator as a transparent, lip-synced video; Kokoro `hf_alpha` voice (`DESIGN.md`) | The development text-to-speech clips | Neither was supplied |
+| Animated Swiftee files, several moods (`DESIGN.md`) | Two still Swiftee pictures from the project owner's set: standing (stages screen, Hint pill, toast) and wings up while it flies | The animated files are not on this computer |
+| A 3D icon for each stage | Each stage's own artwork where it has some (the raised hand from 7.1, the "Again" bubble from 7.2, the corridor word card for 7.4, the joining-words picture for 7.6), shown whole. 7.3, 7.5 and 7.7 get the app's phone, speech-bubble and send icons | No stage icons were supplied for Segment 7 |
+| A short description on the stage card | Sentences taken word for word from the stage's opening narrator line (a unit test checks this) | The specification has no separate description |
+| An activity word under each stage and a count on the card | Watch, Listen, Speak, Read, Speak, Learn, Write; and 7 turns to speak, 4 scenes, 6 gaps to fill, 5 sentences, 3 parts, 3 answers to say, 4 replies to write | Not in the specification (`js/content/path.js`); the counts were checked against the stage content |
 | Pause pop-up: "Resume" / "Back to the roadmap" | "Paused", "Resume", "Back" | The specification fixes these words |
 | At 0 the stage (or round) restarts | Each stage's own lapse rule, as before | The specification gives these rules |
-| Progress saved only through the platform (`SAA.saveState`); no browser storage | Progress in this browser's local storage, with the reset link | The specification asks for local storage and a local reset; the platform bridge is not part of this project |
-| No server calls | The optional speech check | Added earlier at the project owner's request; off without a key |
-| A screen that is too tall scales itself down; nothing scrolls | The 16:9 frame scales with the window, and each screen is laid out to fit it. In a very short window the 7.5 map-and-mic card can scroll instead of cutting off the mic | The existing mechanism; scrolling is a fallback so that nothing is hidden |
-| 120 px side margins at 1280 wide | The 16:9 frame is centred in the panel (about 80 px each side at 1280 × 720) | The frame keeps its 16:9 shape below the header |
-| Platform packaging (section 11: `saa-bridge.js`, `activity_event`, module ZIP) | Not done | Not part of this request; listed under "Unresolved issues" |
 
-The launch cover (now navy, lifting off the whole page) and all entrances are skipped with
-`?fast=1` and when the device asks for reduced motion.
+The launch cover and all entrances are skipped with `?fast=1` and when the device asks for
+reduced motion. Glowing words keep a steady tint when motion is reduced, so a hint that says
+"look at the glowing words" still points at something.
 
-### The narrator: opening scene and highlight
+### The opening scene
 
-The narrator picture (`assets/source/narrator.png`) was supplied by the project owner on
-7 December 2026. It is shown whole, never cropped. `tools/cut-narrator.mjs` makes its flat
-lilac background transparent, so she stands on the screen itself.
+The first screen of each stage (LAYOUT-FORMATS F2): the stage picture across the content area
+(1160 × 430 at 1280 × 720, 28 px corners), her opening line under it (22.78 px), one sentence at a
+time as she says it, and a Start button. Start can be pressed when she has finished; the stage
+timer starts then. Pause freezes her and the timer. In 7.2 and 7.3 the opening is a screen of its
+own, and the next screen fades in over it; in the other stages it lies over the first task and
+fades away. Opening a stage at a later screen skips it.
 
-**Opening scene.** The first line on the first screen of each stage:
+The narrator picture (`assets/source/narrator.png`, supplied on 7 December 2026) is no longer
+shown, since the guide has no narrator figure. The file and `tools/cut-narrator.mjs` are kept.
 
-1. She stands big on the left, on the bottom edge of the screen, on the plain panel colour. On
-   the right is the stage picture in a white frame, and under it her words where the
-   specification gives them as a subtitle. The picture box holds the real first screen, drawn
-   small: the first story picture in 7.1, the chemist in 7.2, the intro card in 7.3, the
-   handset in 7.5 and 7.6, the task itself in 7.4 and 7.7.
-2. When she has finished she slides away, her words fade and the camera zooms into the box
-   until it fills the frame.
-3. The stage carries on from exactly that picture. The screen in the box cannot be used until
-   she has finished, and Pause freezes her, the sound and the zoom. Opening a stage at a later
-   screen skips the opening scene.
-
-**Inside a stage** (teaching cards, end lines, the 7.3 link line) she is not on screen. While
-she speaks, the screen dims and blurs a little and only the card she is talking about stays
-sharp, with a soft blue ring. There is no caption bar.
-
-The motion is done with GSAP 3.15, stored locally in `js/vendor/gsap.min.js`. It is skipped
+The fades are done with GSAP 3.15, stored locally in `js/vendor/gsap.min.js`. They are skipped
 with `?fast=1` and when the device asks for reduced motion.
 
 ### Picture changes
@@ -389,58 +385,46 @@ A picture never cuts to another picture and the frame never flashes dark between
 - **Between two screens:** a still copy of the screen that is ending stays underneath while the
   next screen fades in, and is then removed. Where both screens show the same picture, as in the
   7.1 stops and the 7.2 ask and answer steps, the picture does not appear to change at all.
-- **7.1 stops:** the task panel slides away and the picture takes the whole frame again before
-  the screen ends, so the next screen opens on exactly the picture the last one ended on.
 
-All three are skipped with `?fast=1` and when the device asks for reduced motion.
+Both are skipped with `?fast=1` and when the device asks for reduced motion.
 
 ### The 7.4 teaching pop-up
 
 The specification asks for arrows from the clue words to "a small picture of a long passage".
 At the project owner's request the picture is large instead, because a small one explains
-nothing. It is the whole corridor still from 7.1. Each clue has its own colour, and the same
-words in the same colour mark the thing in the picture: "walk down" is an arrow that moves along
-the floor, "door" sits on the two doors, and "corridor" names the place. They appear one clue at
-a time while the narrator speaks. The narrator is drawn smaller on this screen to give the
-picture the room. The title, the sentence and the three steps are unchanged.
+nothing. It is the whole corridor still from 7.1, in one teaching card across the content area.
+The clue words are marked in the sentence, "walk down" is an arrow that moves along the floor,
+and only "corridor" is written on the picture. The title, the sentence and the three steps are
+unchanged.
 
 ### The microphone
 
 Where the learner speaks to a person in a picture (the 7.1 stops, the 7.2 "ask" steps and the
 7.3 calls), the mic stands in the centre of that picture, on a dimmed layer, for as long as it is
-the learner's turn. The instruction stays in the panel on top of the screen. When it opens by itself there
-is a short "Get ready" beat first. While it listens it turns red, the ring fills, the line under
-it counts the seconds down ("Listening · 4", then "A little more time · 3"), and a "Done" button
-beside it ends the turn early (tapping the mic still does the same). When the learner types
-instead, the mic leaves the picture and the typing box is in the panel.
+the learner's turn. The instruction stays in the question card, with the recording note and
+"Skip" or "Type instead" at its foot. When the mic opens by itself there is a short "Get ready"
+beat first. While it listens it turns red, the ring fills, the line under it counts the seconds
+down ("Listening · 4", then "A little more time · 3"), and a "Done" button beside it ends the
+turn early. When the learner types instead, the mic leaves the picture and the typing box is in
+the question card.
 
-The mic is never in the side panel. In 7.5 Parts B and C and in the 7.6 answers, the left side
-is a map, a diagram or the two idea cards, which the learner has to read while speaking. There
-the mic is centred under them, on the same side, and does not cover them.
+The mic is never in the question card. In 7.5 Parts B and C and in the 7.6 answers, the visual
+card holds a map, a diagram or the conversation, which the learner has to read while speaking.
+There the mic is centred under them, on the same card, and does not cover them.
 
 ### The 7.6 answer screens
 
-The three answer screens were heavy to read: a black bar, a large bold instruction, a second
-block of grey text and a mostly empty white panel beside them. They are now one centred column
-in one white card, read from top to bottom:
+- **Question card:** the instruction, with only "Help Ananya answer." as a heading; 'and', 'but'
+  and 'because' are the coloured chips from the teaching pop-up. Then the typing box or the
+  feedback after the answer.
+- **Visual card:** a short conversation. Sana's question is a chat message beside her face;
+  under it, Ananya's reply is one bubble that still holds the two ideas, with a dashed "?"
+  between them where the joining word goes (no joining word is given). Under the conversation,
+  the mic.
 
-1. the instruction, with only its first sentence ("Help Ananya answer.") as a heading; the rest
-   is in ordinary weight, and 'and', 'but' and 'because' are the coloured chips from the
-   teaching pop-up;
-2. a short conversation: Sana's question as a chat message on the left beside her face, and
-   under it, on the right, Ananya's reply as one bubble that still holds the two ideas as two
-   pieces, with a dashed "?" between them where the joining word goes (decoration only: no
-   joining word is given). The reply starts where Sana's bubble starts, so both share one edge;
-3. the mic, in the centre, with its prompt as plain text (not a black pill), "Type instead" as
-   a small link and the recording note as small print under it.
-
-The name label "Ananya" on the reply bubble is not in the specification; it marks whose reply
-it is. The green dot that showed on the mic's ring before anyone spoke is gone (it was the
-empty progress ring drawn with round ends).
-
-There is no side panel while the learner speaks. It slides in only when there is something to
-put in it: the typing box, or the feedback after the answer. The words of the instruction,
-Sana's question, the ideas, the checks, the feedback lines and the timings are unchanged.
+The name label "Ananya" on the reply bubble is not in the specification; it marks whose reply it
+is. The words of the instruction, Sana's question, the ideas, the checks, the feedback lines and
+the timings are unchanged.
 
 ### Phone calls
 
@@ -557,11 +541,18 @@ Not done yet:
 
 - **7.1 Stop 3** still holds the Stop 2 picture: the still of Meera pointing down the corridor
   has not been supplied.
-- **The Template section** (an opening scene in every stage with her words under the picture,
-  the timer starting after it, a Hint button with Swiftee, 7.4, 7.6 and 7.7 in the
-  instruction-panel / visual-left / answers-right layout, every feedback line in the bottom
-  bar, no tile behind the stage picture, no browser storage and progress through the platform
-  bridge) and the final pictures (7.1 video, 7.5 Part B shelf, 7.5 Part C auto-rickshaw and map).
+- **Progress through the platform bridge** and no browser storage: `saa-bridge.js` is not on
+  this computer, so progress stays in the browser with the reset link.
+- **The final pictures:** the 7.1 video, the 7.5 Part B shelf, the 7.5 Part C auto-rickshaw and
+  map.
+
+The review's Template section was then done with `LAYOUT-FORMATS.md`, which the project owner
+chose over `DESIGN.md` everywhere (see [Layout and format](#layout-and-format)): an opening
+scene in every stage with her words under the picture and the timer starting after it; the
+Hint pill with Swiftee after a wrong try; the question card on the left and the visual card on
+the right on every task screen, 7.4, 7.6 and 7.7 included; and the stage picture on the stages
+screen on a tile inside the guide's rings. Where the review asked for `DESIGN.md`'s bottom
+feedback bar, the feedback is in the guide's toast at the top instead.
 
 ## Source inconsistencies, and what the build does
 
@@ -637,16 +628,17 @@ the instruction for that turn, using the same vocabulary. These lines live next 
   versions are the same voice sped up, and the scooter horn in 7.3 Call C is synthesised.
 - The 7.1 video is a storyboard of five stills. There are no stills of Meera pointing, so the
   two-shot still is held during her lines.
-- The narrator is one still picture. She does not move her mouth with the words.
-- The 7.2 intro changed shape to suit the picture box: the chemist picture has the whole frame,
-  with the title and Start on a low card.
-- The new `DESIGN.md` is written for Segment 6. Its platform section (the `saa-bridge.js`
+- The narrator is not on screen (the layout guide has no narrator figure); only her voice and,
+  in the opening scene and the end-of-stage lines, her words.
+- The layout guides are written for Segment 6. Its platform section (the `saa-bridge.js`
   messaging, `activity_event` completion, packaging as a module ZIP, no browser storage) was
   not applied; the module still keeps progress in the browser and has its own stages screen.
   Whether the platform accepts an activity with its own header and stages screen is the
   guide's own open question.
 - Swiftee's two pictures are still images; the animated Swiftee files the guide names were not
   found on this computer.
+- 7.7 shows its instruction with Reply 1 only (review of 10 December 2026), so on Replies 2 to 4
+  the question card holds only the two ideas.
 - GSAP is used under its "Standard no charge" licence (see `js/vendor/README.txt`).
 - The 7.5 maps, the shop-counter picture and the auto-rickshaw are marked placeholders.
 - The woman in a pink shirt (three faces) is not identified anywhere. She is used as the 7.5

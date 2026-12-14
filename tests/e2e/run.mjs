@@ -49,6 +49,16 @@ async function openStage(page, id) {
   await page.locator(`.stop[data-stage="${id}"]`).click();
   await page.locator(`.path-card[data-stage="${id}"] .path-start`).click();
 }
+/**
+ * The opening scene at the start of every stage (LAYOUT-FORMATS F2): the stage picture, her words
+ * under it, and Start, which can be pressed once she has finished. The stage timer starts then.
+ */
+async function startOpening(page, timeout = 60000) {
+  const go = page.locator('.opening .opening-go');
+  await go.waitFor({ state: 'visible', timeout });
+  await page.waitForFunction(() => !document.querySelector('.opening .opening-go')?.disabled, null, { timeout });
+  await go.click();
+}
 async function done(page, id) {
   await page.waitForSelector('.stop');
   expect(await page.locator(`.stop[data-stage="${id}"].done`).count() === 1, `${id} should be marked done on the learning path`);
@@ -92,6 +102,7 @@ await step('menu: seven stages, word cards, local reset, no device card, no scor
 await step('7.1: three coached turns, teaching card, four uncoached turns with deferred checks, one retry', async () => {
   const s = await enter(browser, '7.1'); const p = s.page;
   expect(await p.locator('.tag-practice').count() === 0, '7.1 is not a practice stage: no Practice tag');
+  await startOpening(p);
   expect(await p.locator('.dot').count() === 5, '5 logical screens');
   for (let i = 0; i < 3; i++) {
     await waitScreen(p, i + 1);
@@ -119,7 +130,7 @@ await step('7.1: three coached turns, teaching card, four uncoached turns with d
   for (let k = 0; k < 4; k++) {
     await p.locator('.typed-input:visible').waitFor();
     expect(await p.locator('.checks').count() === 0, `turn ${k + 1}: no feedback during the run`);
-    expect((await text(p, '.task-top .instruction')).includes(S71.run2.turns[k].instruction), `turn ${k + 1} instruction, in the instruction panel on top`);
+    expect((await text(p, '.pane-panel .instruction')).includes(S71.run2.turns[k].instruction), `turn ${k + 1} instruction, in the question card`);
     await say(p, turns[k]);
   }
   await p.waitForSelector('.results');
@@ -136,6 +147,8 @@ await step('7.1: three coached turns, teaching card, four uncoached turns with d
   expect(await p.locator('.result-row button').count() === 0, 'only one turn can be redone');
   await click(p, '▶ Hear your run'); await p.waitForTimeout(400);
   await click(p, 'Continue');
+  await p.waitForSelector('.link-line');
+  expect((await text(p, '.link-line')).length > 10, 'the narrator\'s link line is shown on the card while she says it');
   await click(p, 'Continue'); // after the narrator's link line
   await done(p, '7.1');
   await finish(s);
@@ -143,6 +156,7 @@ await step('7.1: three coached turns, teaching card, four uncoached turns with d
 
 await step('7.1: silence, then second silence plays the model and the video goes on; Try again only once', async () => {
   const s = await enter(browser, '7.1'); const p = s.page;
+  await startOpening(p);
   await say(p, '');
   await p.waitForFunction(() => document.querySelector('.mic-status')?.textContent.includes('I did not hear you. Tap the mic and try again.'));
   await say(p, 'Where is Room 12?');
@@ -167,7 +181,7 @@ await step('7.1: silence, then second silence plays the model and the video goes
 await step('7.2: fast audio once (no replay), skip still unlocks slow, hint rule on answer cards, silence path', async () => {
   const s = await enter(browser, '7.2'); const p = s.page;
   expect(await p.locator('.tag-practice').innerText() === 'Practice', 'Practice tag');
-  await click(p, 'Start');
+  await startOpening(p);
   await waitScreen(p, 2);
   await p.locator('.typed-input:visible').waitFor();
   expect(await p.locator('.audio-chip.spent').isDisabled(), 'fast audio cannot be replayed');
@@ -183,7 +197,8 @@ await step('7.2: fast audio once (no replay), skip still unlocks slow, hint rule
   expect((await p.locator('.options .option-text').allTextContents()).join('|') === 'three|five|seven', 'answer cards in words');
   await p.locator('.card-option[data-key="three"]').click();
   await p.waitForSelector('.feedback.tone-better');
-  expect((await text(p, '.choice-feedback')).includes('Listen to the slow version again. Count the days.'), 'hint after first wrong');
+  expect((await text(p, '.toast:not([hidden]) .choice-feedback')).includes('Listen to the slow version again. Count the days.'), 'hint after first wrong, in the toast at the top');
+  expect(await p.locator('.hint-pill').isVisible(), 'the Hint pill shows after a wrong try');
   expect(await btn(p, 'Continue').count() === 0, 'not finished after one wrong');
   await p.locator('.card-option[data-key="seven"]').click();
   await p.waitForFunction(() => document.querySelector('.choice-feedback')?.textContent.includes('It is five. He said, ‘For five days.’'));
@@ -235,8 +250,9 @@ await step('7.2: fast audio once (no replay), skip still unlocks slow, hint rule
 await step('7.3: six gaps across three calls, teaching card after Call A, optional call replay', async () => {
   const s = await enter(browser, '7.3'); const p = s.page;
   expect(await p.locator('.dot').count() === 6, '6 logical screens');
-  expect(await p.locator('.faces li').count() === 3, 'three faces on the intro');
-  await click(p, 'Start');
+  const open73 = await p.evaluate(() => ({ pic: !!document.querySelector('.opening .opening-img'), words: document.querySelector('.opening-caption')?.textContent || '', narrator: !!document.querySelector('.narrator') }));
+  expect(open73.pic && open73.words.length > 5 && !open73.narrator, 'the opening scene: the stage picture and her words, no narrator figure: ' + JSON.stringify(open73));
+  await startOpening(p);
   let gaps = 0;
   const gap = async (callKey, g, textToSay, expected) => {
     await say(p, textToSay ?? S73.calls[callKey].gaps[g].modelTexts[0]);
@@ -278,8 +294,8 @@ await step('7.3: six gaps across three calls, teaching card after Call A, option
 await step('7.4: five questions with highlight + hint rule, pop-up after Sentence 1, ten flip cards', async () => {
   const s = await enter(browser, '7.4'); const p = s.page;
   expect(await p.locator('.dot').count() === 7, 'seven progress dots');
+  await startOpening(p);
   await p.waitForSelector('.card-option');
-  await p.waitForSelector('.narrator', { state: 'detached' }); // the task is locked while the narrator speaks
   // keyboard highlight
   await p.locator('.sentence .word').nth(0).focus(); await p.keyboard.press('Enter');
   expect(await p.locator('.sentence .word.marked').count() === 1, 'keyboard highlight');
@@ -288,7 +304,7 @@ await step('7.4: five questions with highlight + hint rule, pop-up after Sentenc
   await p.mouse.move(a.x + 4, a.y + a.height / 2); await p.mouse.down();
   await p.mouse.move(b.x + b.width - 4, b.y + b.height / 2, { steps: 8 }); await p.mouse.up();
   expect(await p.locator('.sentence .word.marked').count() >= 3, 'drag highlights several words');
-  expect((await text(p, '.sentence-card .help')) === 'Find the clue words. What does ‘corridor’ mean?' && await p.locator('.question').count() === 0, 'one line above the sentence, none under it');
+  expect((await text(p, '.pane-panel .question')) === 'Find the clue words. What does ‘corridor’ mean?' && await p.locator('.sentence-card .question, .sentence-card .help').count() === 0, 'the question is in the question card on the left; the card on the right holds only the sentence');
   expect((await p.locator('.option-key').allTextContents()).join('') === 'ABC', 'options labelled A, B and C');
   await p.locator('.card-option[data-key="a"]').click();
   await p.waitForSelector('.sentence.glow-clues');
@@ -342,14 +358,15 @@ await step('7.4: five questions with highlight + hint rule, pop-up after Sentenc
 // ---------- 7.5 ----------
 await step('7.5: branching call with conditional faces, checklist, map relations in Parts B and C', async () => {
   const s = await enter(browser, '7.5'); const p = s.page;
+  await startOpening(p);
   await p.waitForSelector('.card-option');
-  expect((await text(p, '.gap-sentence')).startsWith('“The vegetable market. My house is') && (await p.locator('.options.words .option-text').allTextContents()).join('|') === 'across from|just past|behind', 'the reply once, with a gap, and three small word cards');
+  expect((await text(p, '.gap-sentence')).startsWith('“The vegetable market. My house is') && (await p.locator('.pane-panel .options .option-text').allTextContents()).join('|') === 'across from|just past|behind', 'the reply once, with a gap, and the three place words to pick from');
   expect(await p.locator('.situation').count() === 0, 'no card at the top');
-  expect((await p.locator('.call-face img').getAttribute('src')).includes('happy') && (await text(p, '.task-top')).includes('Look at the map'), 'a normal face, and the instruction, before the learner answers');
+  expect((await p.locator('.call-face img').getAttribute('src')).includes('happy') && (await text(p, '.pane-panel .instruction')).includes('Look at the map'), 'a normal face, and the instruction, before the learner answers');
   await p.locator('.card-option[data-key="a"]').click();
   await p.waitForSelector('text=Try again');
   expect((await text(p, '.choice-feedback')).includes('Your house is not across from the temple. Look at the map again.'), 'hint names the tapped place word');
-  expect(await p.locator('.task-top .instruction').count() === 0, 'after answering, the instruction is gone');
+  expect(await p.locator('.pane-panel .instruction').count() === 0, 'after answering, the instruction is gone');
   expect((await p.locator('.call-face img').getAttribute('src')).includes('confused'), 'wrong reply: confused face');
   expect((await p.evaluate(() => window.__seg7.media.log)).includes('s75.a.wrong.across'), 'his wrong reply uses the tapped place word');
   await shot(p, '7.5-partA-wrong.png');
@@ -397,6 +414,7 @@ await step('7.5: branching call with conditional faces, checklist, map relations
 // ---------- 7.6 ----------
 await step('7.6: find 4 joining words (hint, then reveal), tag each occurrence on its own, three spoken answers', async () => {
   const s = await enter(browser, '7.6'); const p = s.page;
+  await startOpening(p);
   await btn(p, 'Check').waitFor();
   const word = (t, n = 0) => p.locator('.sana-script .word', { hasText: new RegExp(`^${t}[,.!]?$`) }).nth(n);
   await word('but').click({ force: true }); await p.keyboard.press('Escape');
@@ -462,7 +480,9 @@ await step('7.6: find 4 joining words (hint, then reveal), tag each occurrence o
 await step('7.7: Send only with a joining word, all four replies checked, edit-and-resend, no Compare screen', async () => {
   const s = await enter(browser, '7.7'); const p = s.page;
   const box = p.locator('.compose-input'), send = p.locator('.send');
+  await startOpening(p);
   await box.waitFor();
+  expect((await text(p, '.pane-panel .reply-task')).includes(S77.instruction), 'the question card: the two ideas and the instruction (reply 1)');
   expect(await p.locator('.dot').count() === 5, '5 screens');
   await box.fill('I want to come.');
   expect(await send.getAttribute('aria-disabled') === 'true', 'Send disabled without a joining word');
@@ -520,7 +540,7 @@ await step('7.7: Send only with a joining word, all four replies checked, edit-a
 // ---------- timer expiry ----------
 await step('expiry: 7.2 restarts that scene only and gives a usable timer', async () => {
   const s = await enter(browser, '7.2', '/?fast=1&speech=typed&limit=4'); const p = s.page;
-  await click(p, 'Start');
+  await startOpening(p);
   await waitScreen(p, 2);
   await say(p, 'Sorry, could you please speak a bit slowly?');
   await click(p, 'Continue');
@@ -535,6 +555,7 @@ await step('expiry: 7.2 restarts that scene only and gives a usable timer', asyn
 });
 await step('expiry: 7.7 keeps the replies already sent and lets the learner go on or finish', async () => {
   const s = await enter(browser, '7.7', '/?fast=1&speech=typed&limit=4'); const p = s.page;
+  await startOpening(p);
   await p.locator('.compose-input').fill(S77.replies[0].model);
   await p.locator('.send').click();
   await p.waitForSelector('.overlay.lapse', { timeout: 8000 });
@@ -552,23 +573,18 @@ await step('expiry: 7.7 keeps the replies already sent and lets the learner go o
 await step('pause: real audio and the timer freeze; only Paused / Resume / Back; Resume continues without replaying', async () => {
   const s = await enter(browser, '7.2', '/?speech=typed'); const p = s.page;
   await p.waitForFunction(() => { const a = window.__seg7.media.audio; return !a.paused && a.currentTime > 0.6; }, null, { timeout: 15000 });
-  expect(await p.locator('.narrator').count() === 1, 'narrator on screen while she speaks');
-  const fig = await p.locator('.narrator.nscene img').evaluate(async (i) => {
-    await i.decode().catch(() => {});
-    const box = i.getBoundingClientRect(), frame = document.querySelector('.frame').getBoundingClientRect();
-    return { loaded: i.naturalWidth > 0, ratioKept: Math.abs(box.width / box.height - i.naturalWidth / i.naturalHeight) < 0.01,
-      inside: box.top >= frame.top && box.bottom <= frame.bottom && box.left >= frame.left && box.right <= frame.right };
+  // the opening scene (LAYOUT-FORMATS F2): the stage picture, whole; her words under it; no narrator figure
+  const op = await p.evaluate(async () => {
+    const i = document.querySelector('.opening .opening-img'); await i.decode().catch(() => {});
+    const pic = document.querySelector('.opening-pic').getBoundingClientRect(), frame = document.querySelector('.frame').getBoundingClientRect();
+    return { loaded: i.naturalWidth > 0, whole: getComputedStyle(i).objectFit === 'contain',
+      inside: pic.top >= frame.top - 1 && pic.bottom <= frame.bottom + 1 && pic.left >= frame.left - 1 && pic.right <= frame.right + 1,
+      words: document.querySelector('.opening-caption').textContent, locked: document.querySelector('.opening-go').disabled, narrator: document.querySelectorAll('.narrator').length };
   });
-  expect(fig.loaded && fig.ratioKept && fig.inside, 'the narrator picture is shown whole, not cropped: ' + JSON.stringify(fig));
-  expect(await p.locator('.nscene-banner').count() === 0 && (await text(p, '.bar .place-name')).includes('Ask Before You Guess'), 'the opening scene has no banner: the stage title is in the header');
-  expect(await p.locator('.scene-img').evaluate((i) => getComputedStyle(i).objectFit) === 'contain', 'the scene picture is shown whole');
-  await p.waitForTimeout(1200); // her entrance has finished
-  const mini = await p.evaluate(() => {
-    const r = (sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round); };
-    return { box: r('.nscene-box'), screen: r('.intro-scene'), frame: r('.frame') };
-  });
-  expect(mini.box.every((v, k) => Math.abs(v - mini.screen[k]) <= 2) && mini.box[2] < mini.frame[2] * 0.6, 'the next screen is shown small inside her picture box: ' + JSON.stringify(mini));
-  expect(await p.locator('.intro-scene').evaluate((el) => el.inert), 'the screen in the box cannot be used until she has finished');
+  expect(op.loaded && op.whole && op.inside && !op.narrator, 'the stage picture is shown whole inside the frame, with no narrator figure: ' + JSON.stringify(op));
+  expect(op.words.length > 5 && op.locked, 'her words are under the picture, and Start waits until she has finished: ' + JSON.stringify(op));
+  expect((await text(p, '.bar .place-name')).includes('Ask Before You Guess'), 'the stage title is in the header');
+  const full = await text(p, '.timer');
   await p.getByRole('button', { name: 'Pause' }).click();
   const t0 = await p.evaluate(() => ({ t: window.__seg7.media.audio.currentTime, paused: window.__seg7.media.audio.paused, timer: document.querySelector('.timer').textContent }));
   const overlay = (await p.locator('.overlay-card').innerText()).split('\n').map((x) => x.trim()).filter(Boolean);
@@ -578,20 +594,15 @@ await step('pause: real audio and the timer freeze; only Paused / Resume / Back;
   await p.waitForTimeout(2300);
   const t1 = await p.evaluate(() => ({ t: window.__seg7.media.audio.currentTime, paused: window.__seg7.media.audio.paused, timer: document.querySelector('.timer').textContent }));
   expect(t0.paused && t1.paused && Math.abs(t1.t - t0.t) < 0.05, 'audio frozen while paused');
-  expect(t0.timer === t1.timer, 'countdown frozen while paused');
+  expect(t0.timer === full && t1.timer === full, 'the timer does not run during the opening scene: ' + JSON.stringify([full, t0.timer, t1.timer]));
   await click(p, 'Resume');
   await p.waitForFunction((from) => { const a = window.__seg7.media.audio; return !a.paused && a.currentTime > from + 0.3; }, t1.t);
   expect((await p.evaluate(() => window.__seg7.media.log)).filter((x) => x === 's72.n.intro').length === 1, 'resume does not replay the line');
-  await p.waitForSelector('.narrator', { state: 'detached', timeout: 40000 }); // she finishes, the camera zooms into the box
-  const landed = await p.evaluate(() => {
-    const el = document.querySelector('.intro-scene'), b = el.getBoundingClientRect(), f = document.querySelector('.frame').getBoundingClientRect();
-    return { fills: Math.abs(b.width - f.width) <= 1 && Math.abs(b.height - f.height) <= 1, inert: el.inert, left: el.style.transform };
-  });
-  expect(landed.fills && !landed.inert && landed.left === '', 'after the zoom the picture fills the frame and the screen can be used: ' + JSON.stringify(landed));
+  await p.waitForFunction(() => !document.querySelector('.opening-go')?.disabled, null, { timeout: 40000 }); // she has finished
   // Change of screen: the old screen stays underneath while the new one fades in, so the frame
   // is never left showing its dark background between two pictures.
   const gap = await p.evaluate(() => new Promise((resolve) => {
-    document.querySelector('.intro-low .btn.primary').click();
+    document.querySelector('.opening-go').click();
     const t0 = performance.now(); let worst = 0, sawGhost = false, frames = 0;
     const tick = () => {
       const ghost = document.querySelector('.stage-ghost');
@@ -606,7 +617,10 @@ await step('pause: real audio and the timer freeze; only Paused / Resume / Back;
     requestAnimationFrame(tick);
   }));
   expect(gap.screen === '2' && gap.sawGhost && !gap.left && gap.frames > 10 && gap.worst < 0.15, 'no dark gap between two screens: ' + JSON.stringify(gap));
+  await p.waitForFunction((t) => document.querySelector('.timer').textContent !== t, full, { timeout: 5000 }); // the timer starts after the opening
   await p.getByRole('button', { name: 'Pause' }).click();
+  const c0 = await text(p, '.timer'); await p.waitForTimeout(1500);
+  expect(c0 === await text(p, '.timer'), 'countdown frozen while paused');
   await click(p, 'Back');
   await p.waitForSelector('.stop');
   expect(await p.evaluate(() => window.__seg7.media.audio.paused), 'old media stopped on navigation');
@@ -616,6 +630,7 @@ await step('pause: real audio and the timer freeze; only Paused / Resume / Back;
 await step('7.1 at normal speed: one story picture dissolves into the next, with no empty frame', async () => {
   const s = await enter(browser, '7.1', '/?speech=typed');
   const p = s.page;
+  await startOpening(p);
   await p.waitForSelector('.story-layer');
   const first = await p.locator('.story-img').getAttribute('src');
   await p.waitForFunction(() => document.querySelectorAll('.story-layer').length === 2, null, { timeout: 40000 }); // both pictures, mid-dissolve
@@ -633,35 +648,39 @@ await step('missing media: a clip that cannot load does not trap the learner', a
   await s.page.route('**/assets/audio/s72.n.intro.mp3', (r) => r.abort());
   await openStage(s.page, '7.2'); // from the learning path, through the launch cover
   await s.page.waitForSelector('#stage');
-  await click(s.page, 'Start');
+  await startOpening(s.page); // her clip cannot load: Start still opens
   await waitScreen(s.page, 2);
   await s.page.locator('.typed-input:visible').waitFor({ timeout: 30000 }); // fallback wait, then the turn opens
   s.errors.length = 0; // the two blocked requests are expected
   await finish(s);
 });
 
-await step('header (DESIGN.md): back, dots, title, Practice, pause, listen and the half-ring timer in one row inside the stage panel; Listen plays the last line again', async () => {
+await step('header (LAYOUT-FORMATS): back, dots, stage icon, title with Practice, pause, listen and the half-ring timer in one row inside the stage panel; Listen plays the last line again', async () => {
   const s = await enter(browser, '7.3', '/?speech=typed'); const p = s.page;
   const bar = await p.evaluate(() => {
     const b = document.querySelector('.bar');
-    const r = ['.back-btn', '.dots', '.place-name', '.tag-practice', '.pause-btn', '.listen-btn', '.timer-ring'].map((q) => b.querySelector(q)?.getBoundingClientRect());
+    const r = ['.back-btn', '.dots', '.stage-icon', '.place-name', '.pause-btn', '.listen-btn', '.timer-ring'].map((q) => b.querySelector(q)?.getBoundingClientRect());
     const mid = (x) => x.top + x.height / 2;
-    return { inPanel: !!b.closest('.panel'), all: r.every(Boolean), oneRow: r.every((x) => x && Math.abs(mid(x) - mid(r[0])) < 12), inOrder: r.every((x, i) => i === 0 || (x && r[i - 1] && x.left >= r[i - 1].right - 1)) };
+    return { inPanel: !!b.closest('.panel'), all: r.every(Boolean), oneRow: r.every((x) => x && Math.abs(mid(x) - mid(r[0])) < 12), inOrder: r.every((x, i) => i === 0 || (x && r[i - 1] && x.left >= r[i - 1].right - 1)),
+      tag: !!b.querySelector('.place-name .tag-practice'), hintHidden: b.querySelector('.hint-pill')?.hidden === true };
   });
-  expect(bar.inPanel && bar.all && bar.oneRow && bar.inOrder, 'one header row inside the panel, in the order of DESIGN.md: ' + JSON.stringify(bar));
+  expect(bar.inPanel && bar.all && bar.oneRow && bar.inOrder && bar.tag, 'one header row inside the panel, in the order of LAYOUT-FORMATS: ' + JSON.stringify(bar));
+  expect(bar.hintHidden, 'the Hint pill waits for a wrong try');
   expect(await p.locator('.frame .dots, .frame .pause-btn').count() === 0, 'no controls left inside the stage frame');
   await p.waitForFunction(() => window.__seg7.media.log.includes('s73.n.intro') && !window.__seg7.media.current, null, { timeout: 40000 });
-  await p.waitForSelector('.narrator', { state: 'detached' }); // the opening scene is over
   const before = await p.evaluate(() => window.__seg7.media.log.filter((x) => x === 's73.n.intro').length);
   await p.locator('.listen-btn').click();
   await p.waitForFunction((n) => window.__seg7.media.log.filter((x) => x === 's73.n.intro').length === n + 1, before);
+  await startOpening(p);
+  await p.waitForFunction(() => parseFloat(document.querySelector('.timer-ring').style.getPropertyValue('--used')) > 0, null, { timeout: 5000 });
   const used = await p.evaluate(() => parseFloat(document.querySelector('.timer-ring').style.getPropertyValue('--used')));
-  expect(used > 0 && used < 100, 'the half ring has started to fill: ' + used);
+  expect(used > 0 && used < 100, 'after the opening the half ring has started to fill: ' + used);
   await finish(s);
 });
 
 await step('navigation: dots go back to seen screens, progress resumes after reload, local reset', async () => {
   const s = await enter(browser, '7.4'); const p = s.page;
+  await startOpening(p);
   await p.locator('.card-option[data-key="b"]').click(); await click(p, 'Next');
   await waitScreen(p, 2); await click(p, 'Next'); await waitScreen(p, 3);
   expect(await p.locator('.dot').nth(4).isDisabled(), 'cannot jump ahead');
@@ -684,8 +703,9 @@ await step('navigation: dots go back to seen screens, progress resumes after rel
 
 // ---------- microphone paths ----------
 await step('calls: the phone rings on a handset, the call screen fills the pane, the mic stands in the centre of the picture', async () => {
-  // 7.5 at normal speed with typed input: the handset is shown from the start and rings after the narrator
+  // 7.5 at normal speed with typed input: after the opening scene the handset is shown, and it rings
   const a = await enter(browser, '7.5', '/?speech=typed'); const p = a.page;
+  await startOpening(p);
   await p.waitForSelector('.incoming:not([hidden]) .phone');
   expect((await text(p, '.phone-name')) === 'Delivery person', 'the handset names the caller');
   await p.waitForSelector('.call.ringing', { timeout: 60000 });
@@ -709,7 +729,7 @@ await step('calls: the phone rings on a handset, the call screen fills the pane,
   // 7.3 with the fake microphone: the mic is on the picture, in its centre, not in the side panel
   const b = await enter(browser, '7.3', '/?fast=1', { permissions: ['microphone'] }); const q = b.page;
   if ((await q.evaluate(() => window.__seg7.speech.mode())) === 'record') {
-    await click(q, 'Start');
+    await startOpening(q);
     await q.waitForSelector('.mic.listening');
     const at = await q.evaluate(() => {
       const m = document.querySelector('.mic').getBoundingClientRect(), v = document.querySelector('.pane-visual').getBoundingClientRect();
@@ -799,6 +819,7 @@ await step('microphone (fake device), no on-device recognition: records locally,
   const caps = await p.evaluate(() => ({ ...window.__seg7.speech.caps, mode: window.__seg7.speech.mode() }));
   expect(caps.stt !== 'available' ? caps.mode === 'record' : caps.mode === 'stt', 'mode follows the capability check: ' + JSON.stringify(caps));
   if (caps.mode !== 'record') return;
+  await startOpening(p);
   await p.locator('.card-option[data-key="b"]').click(); await click(p, 'Continue'); await click(p, 'Next');
   await waitScreen(p, 3);
   const mic = p.locator('.mic');
@@ -832,6 +853,7 @@ await step('microphone (fake device), no on-device recognition: records locally,
 
 await step('7.5 offers a typing option next to the mic', async () => {
   const s = await enter(browser, '7.5', '/?fast=1', { permissions: ['microphone'] }); const p = s.page;
+  await startOpening(p);
   await p.locator('.card-option[data-key="b"]').click(); await click(p, 'Continue'); await click(p, 'Next');
   await waitScreen(p, 3);
   await click(p, 'Type instead');
@@ -841,7 +863,7 @@ await step('7.5 offers a typing option next to the mic', async () => {
   await finish(s);
 });
 
-await step('7.6 answers: one centred column while speaking, the side panel only for typing and feedback', async () => {
+await step('7.6 answers: the question card holds the instruction; the mic stands in the visual card under the two ideas', async () => {
   const s = await enter(browser, '7.6', '/?fast=1', { permissions: ['microphone'] }); const p = s.page;
   await p.evaluate(() => window.__seg7.jump('7.6', 2));
   await waitScreen(p, 3);
@@ -851,21 +873,20 @@ await step('7.6 answers: one centred column while speaking, the side panel only 
   const flat = (t) => t.replace(/[‘’\s]/g, '');
   const ready = await p.evaluate(() => {
     const c = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
-    const frame = document.querySelector('.frame'), m = document.querySelector('.mic'), cards = document.querySelector('.idea-cards');
+    const vis = document.querySelector('.pane-visual'), m = document.querySelector('.mic'), cards = document.querySelector('.idea-cards');
     return {
-      dx: Math.round(c(m) - c(frame)), below: m.getBoundingClientRect().top >= cards.getBoundingClientRect().bottom,
-      panel: !document.querySelector('.bubble-panel').hidden, task: document.querySelector('.answer-task').textContent,
-      chips: [...document.querySelectorAll('.answer-how .join-chip')].map((e) => e.textContent).join(','),
+      dx: Math.round(c(m) - c(vis)), below: m.getBoundingClientRect().top >= cards.getBoundingClientRect().bottom, onPicture: !!document.querySelector('.pane-visual .mic'),
+      panel: !document.querySelector('.pane-panel .bubble-panel').hidden, task: document.querySelector('.pane-panel .answer-task')?.textContent || '',
+      chips: [...document.querySelectorAll('.pane-panel .answer-how .join-chip')].map((e) => e.textContent).join(','),
       ask: document.querySelector('.ask-bubble').textContent, bars: document.querySelectorAll('.pane-visual .subtitles').length,
     };
   });
-  expect(Math.abs(ready.dx) <= 3 && ready.below, 'the mic is in the centre of the frame, under the two ideas: ' + JSON.stringify(ready));
-  expect(!ready.panel, 'no side panel while the learner speaks');
-  expect(flat(ready.task) === flat(S76.task2.instruction), 'the instruction keeps its words: ' + ready.task);
+  expect(Math.abs(ready.dx) <= 3 && ready.below && ready.onPicture, 'the mic is in the centre of the visual card, under the two ideas: ' + JSON.stringify(ready));
+  expect(ready.panel && flat(ready.task) === flat(S76.task2.instruction), 'the question card on the left holds the instruction, in its words: ' + ready.task);
   expect(ready.chips === 'and,but,because', 'the three joining words are shown as chips: ' + ready.chips);
   expect(ready.ask.includes(S76.task2.cards[0].questionText) && ready.bars === 0, 'Sana’s question is a chat message, not a subtitle bar');
   expect(await p.locator('.idea-card').count() === 2, 'two idea cards');
-  expect(await btn(p, 'Type instead').isVisible() && await p.locator('.mode-note').isVisible(), 'Type instead and the recording note stay with the mic');
+  expect(await btn(p, 'Type instead').isVisible() && await p.locator('.pane-panel .mode-note').isVisible(), 'Type instead and the recording note are in the question card');
   const before = await mic.boundingBox();
   await mic.click();
   await p.waitForSelector('.mic.listening');
@@ -874,7 +895,7 @@ await step('7.6 answers: one centred column while speaking, the side panel only 
   await p.waitForTimeout(1500);
   await mic.click();
   await p.waitForFunction(() => document.querySelector('.mic-status')?.textContent.includes('Now type what you said'));
-  expect(await p.locator('.bubble-panel').isVisible() && await p.locator('.mic-status').isVisible(), 'the panel comes in with the typing box, and its instruction can be seen');
+  expect(await p.locator('.pane-panel .typed-input').isVisible() && await p.locator('.pane-panel .mic-status').isVisible(), 'the typing box is in the question card, under the instruction');
   expect(!(await mic.isVisible()), 'the mic leaves while the learner types');
   await say(p, S76.task2.cards[0].modelTexts[0]);
   await p.waitForSelector('.heard .checks');
@@ -882,7 +903,7 @@ await step('7.6 answers: one centred column while speaking, the side panel only 
   await click(p, 'Next');
   await waitScreen(p, 4);
   await mic.waitFor({ state: 'visible' });
-  expect(await p.evaluate(() => document.querySelector('.bubble-panel').hidden), 'the next answer starts with the centred column again');
+  expect(!(await p.locator('.pane-panel .typed-input').isVisible()), 'the next answer starts with the mic again');
   await finish(s);
 });
 
@@ -903,7 +924,7 @@ await step('speech check (stand-in service): the recording is sent as WAV, comes
   };
   const s = await enter(browser, '7.2', '/?fast=1', { permissions: ['microphone'], cloud: service }); const p = s.page;
   expect(await p.evaluate(() => window.__seg7.speech.mode()) === 'cloud', 'with a key on the server the mode is the speech check');
-  await click(p, 'Start');
+  await startOpening(p);
   await waitScreen(p, 2);
   const mic = p.locator('.mic');
   const speak = async () => { await mic.waitFor({ state: 'visible' }); await mic.click(); await p.waitForSelector('.mic.listening'); await p.waitForTimeout(1500); await mic.click(); };
@@ -948,7 +969,7 @@ const denied = await launch({ mic: 'real' });
 await step('microphone blocked: falls back to the labelled typed rehearsal', async () => {
   const s = await open(denied, '/?fast=1#/stage/7.2'); const p = s.page;
   await s.context.clearPermissions();
-  await click(p, 'Start');
+  await startOpening(p);
   await waitScreen(p, 2);
   await p.locator('.mic, .typed-input').first().waitFor({ state: 'visible' });
   if (await p.locator('.mic').isVisible()) await p.locator('.mic').click();
@@ -963,13 +984,15 @@ await step('microphone blocked: falls back to the labelled typed rehearsal', asy
 await denied.close();
 
 // ---------- responsive ----------
-await step('mobile 390×844: every stage stacks without horizontal overflow', async () => {
+await step('mobile 390×844: every stage stacks without horizontal overflow, and the frame stays inside the panel', async () => {
   for (const id of ['7.1', '7.2', '7.3', '7.4', '7.5', '7.6', '7.7']) {
     const s = await enter(browser, id, FAST, { viewport: { width: 390, height: 844 } }); const p = s.page;
     await p.waitForTimeout(700);
     const over = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const inside = await p.evaluate(() => { const f = document.querySelector('.frame').getBoundingClientRect(), pn = document.querySelector('.panel').getBoundingClientRect(); return f.left >= pn.left - 1 && f.right <= pn.right + 1; });
     await shot(p, `mobile-${id}.png`);
     expect(over <= 1, `${id}: horizontal overflow of ${over}px`);
+    expect(inside, `${id}: the stage frame fits inside the panel (a long title must not widen it)`);
     await finish(s);
   }
   const s = await open(browser, FAST, { viewport: { width: 390, height: 844 } });

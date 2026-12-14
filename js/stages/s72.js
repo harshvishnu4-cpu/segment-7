@@ -2,7 +2,8 @@
 // 1 intro · 2 Scene A ask · 3 Scene A answer · 4 teaching card · 5 Scenes B, C, D (ask + answer each).
 import { h, button, icon, once } from '../core/dom.js';
 import { S72 } from '../content/s72.js';
-import { split, bubblePanel, narrate, feedback, continueButton, img, cssUrl, quote } from '../ui/common.js';
+import { split, bubblePanel, narrate, narrateShown, feedback, continueButton, img, cssUrl, quote, opening } from '../ui/common.js';
+import { PATH } from '../content/path.js';
 import { speakingTurn } from '../ui/speaking.js';
 import { choiceTask } from '../ui/choice.js';
 
@@ -58,7 +59,7 @@ async function answer(ctx, key, outcome) {
   audioBtn.addEventListener('click', playSlow);
   const first = playSlow(); // plays once by itself; the cards are open straight away
   await choiceTask(ctx, panel, {
-    question: a.question, layout: a.options.every((o) => /^\d+$/.test(o)) ? 'numbers' : 'numbers spelled', // digits, or numbers in words
+    question: a.question,
     options: a.options.map((o) => ({ key: o, label: o })),
     correct: a.correct, right: a.right, hint: (k) => a.hint[k], reveal: a.reveal,
   });
@@ -68,19 +69,8 @@ async function answer(ctx, key, outcome) {
 
 export default {
   screens: [
-    // Screen 1: intro, the narrator on screen beside the chemist picture
-    async (ctx) => {
-      // The chemist picture has the whole frame, with the title and 'Start' on a low card. The
-      // narrator stands beside this picture on her context screen, then the camera zooms into it.
-      const sc = S72.scenes.A;
-      const start = button('Start', 'btn primary big');
-      ctx.root.append(h('div', { class: 'intro-scene' },
-        h('figure', { class: 'scene' }, img(sc.image, sc.alt, 'scene-img')),
-        h('div', { class: 'intro-low' }, h('h2', { class: 'panel-title' }, S72.title), start)));
-      narrate(ctx, 's72.n.intro').catch(() => {});
-      await once(start, 'click', ctx.signal);
-      ctx.media.stop();
-    },
+    // Screen 1: the opening scene (LAYOUT-FORMATS F2): the chemist picture, her words, Start
+    (ctx) => opening(ctx, { ...PATH['7.2'].opening, whole: true }),
     // Screen 2: Scene A, ask
     async (ctx) => { ctx.state.outcomeA = await ask(ctx, 'A'); },
     // Screen 3: Scene A, answer
@@ -108,7 +98,7 @@ export default {
       // End of the stage: narrator link line, then Continue
       const card = bubblePanel('plain');
       ctx.root.replaceChildren(h('div', { class: 'center-stage' }, card));
-      await continueButton(ctx, card, 'Continue', { after: narrate(ctx, 's72.n.end').catch(() => {}) });
+      await continueButton(ctx, card, 'Continue', { after: narrateShown(ctx, card, 's72.n.end').catch(() => {}) });
     },
   ],
   /** A lapse restarts that scene only. */

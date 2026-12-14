@@ -1,17 +1,23 @@
-// Tap-one-card tasks with the hint rule:
-// first try no hint · first wrong: a hint · second wrong: the answer with the reason.
+// Pick one answer (LAYOUT-FORMATS type 2): three options with A/B/C letters, two tries.
+// First wrong: a hint, in the feedback toast, and the Hint pill in the header shows it again.
+// Second wrong: the answer with the reason.
 import { h, button, icon } from '../core/dom.js';
 import { abortError } from '../core/clock.js';
 import { newHint, hintStep } from '../core/machines.js';
-import { feedback, useFoot } from './common.js';
+import { feedback } from './common.js';
 
 /**
- * cfg: question (shown above the cards) or label (only read out), options [{key, label | node}],
+ * cfg: question (shown above the cards) or label (only read out), help (the line under the question,
+ *      default 'Tap one answer.'; false for none), showKeys (default true), options [{key, label | node}],
  *      correct, right, hint(key) -> text, reveal, layout ('numbers' | 'words'),
  *      onOutcome(outcome, key) (optional async hook, e.g. to glow clue words or play a reply),
+ *      onHint(key) (optional: the Hint pill was tapped, e.g. to glow the clue words again),
  *      tryAgain (bool: after a hint, the cards unlock only when 'Try again' is tapped)
  * Resolves { wrong, picked } once the task is finished (right, or answer revealed).
  */
+/** A, B, C by position (an option's key may be a word, such as 'five'). */
+const letter = (key, options) => 'ABCDEFG'[options.findIndex((o) => o.key === key)] || String(key).toUpperCase();
+
 export function choiceTask(ctx, host, cfg) {
   return new Promise((resolve, reject) => {
     let state = newHint();
@@ -19,7 +25,7 @@ export function choiceTask(ctx, host, cfg) {
     const msg = h('div', { class: 'choice-feedback', 'aria-live': 'polite' });
     const cards = cfg.options.map((o) => {
       const btn = h('button', { type: 'button', class: 'card-option', dataset: { key: o.key } },
-        cfg.showKeys ? h('span', { class: 'option-key' }, o.key.toUpperCase()) : null, // A, B, C
+        cfg.showKeys !== false ? h('span', { class: 'option-key' }, letter(o.key, cfg.options)) : null, // A, B, C
         h('span', { class: 'option-text' }, o.node || o.label),
         h('span', { class: 'option-mark', 'aria-hidden': 'true' }));
       btn.addEventListener('click', () => pick(o.key, btn));
@@ -27,8 +33,10 @@ export function choiceTask(ctx, host, cfg) {
     });
     const group = h('div', { class: `options ${cfg.layout || ''}`, role: 'group', 'aria-label': cfg.question || cfg.label || 'Choose one' }, cards);
     if (cfg.question) host.append(h('p', { class: 'question' }, cfg.question));
+    if (cfg.help !== false) host.append(h('p', { class: 'help-line' }, cfg.help || 'Tap one answer.'));
     host.append(group);
-    (useFoot(host) || host).append(msg); // the feedback bar at the bottom of the screen, where there is one
+    // The feedback shows in the toast at the top of the screen (or under the cards where there is none).
+    const say = (tone, ...nodes) => { msg.replaceChildren(...nodes); if (ctx.toast) ctx.toast.show(msg, tone); else if (!msg.isConnected) host.append(msg); };
     ctx.signal.addEventListener('abort', () => reject(abortError()), { once: true });
 
     const lock = (on) => cards.forEach((c) => { c.disabled = on || c.classList.contains('tried'); });
@@ -42,13 +50,16 @@ export function choiceTask(ctx, host, cfg) {
       try {
         if (step.outcome === 'right') {
           mark(btn, 'right', 'check');
-          msg.replaceChildren(feedback(cfg.right, 'ok'));
+          ctx.hint?.disable();
+          say('ok', feedback(cfg.right, 'ok'));
           await cfg.onOutcome?.('right', key);
           return resolve({ wrong: state.wrong, picked: key });
         }
         mark(btn, 'tried', 'cross');
         if (step.outcome === 'hint') {
-          msg.replaceChildren(feedback(cfg.hint(key), 'better'));
+          const hintText = cfg.hint(key);
+          say('better', feedback(hintText, 'better'));
+          ctx.hint?.enable(() => { say('better', feedback(hintText, 'better')); cfg.onHint?.(key); }); // the Hint pill shows the hint again
           await cfg.onOutcome?.('hint', key);
           if (cfg.tryAgain) {
             const again = button('Try again', 'btn');
@@ -64,7 +75,8 @@ export function choiceTask(ctx, host, cfg) {
         // second wrong: show the answer with the reason
         const rightBtn = cards.find((c) => c.dataset.key === cfg.correct);
         mark(rightBtn, 'right', 'check');
-        msg.replaceChildren(feedback(cfg.reveal, 'info'));
+        ctx.hint?.disable();
+        say('info', feedback(cfg.reveal, 'info'));
         await cfg.onOutcome?.('reveal', key);
         resolve({ wrong: state.wrong, picked: key });
       } catch (e) { reject(e); }

@@ -8,7 +8,7 @@ import { Speech } from './core/speech.js';
 import { store } from './core/store.js';
 import { loadManifest, getManifest, img } from './core/assets.js';
 import { h, clear, button, icon, once } from './core/dom.js';
-import { subtitleFor } from './content/clips.js';
+import { subtitleFor, CLIPS } from './content/clips.js';
 import { PATH } from './content/path.js';
 import { raiseCover, liftCover, coverIsUp } from './ui/cover.js';
 import { motionOff } from './core/motion.js';
@@ -30,13 +30,19 @@ const speech = new Speech(clock, flags);
 const app = document.getElementById('app');
 
 // ---------- shell (DESIGN.md: navy page frame, one rounded stage panel with the header inside it) ----------
-/** The stage header: back, progress dots and the stage title at the left; the tools at the right. */
-function topBar({ title, dots = null, tools = null }) {
+/** The stage header (LAYOUT-FORMATS B2): back, progress dots, stage icon and title; at the right the tools. */
+function topBar({ title, dots = null, mark = null, tools = null }) {
   return h('header', { class: 'bar' },
-    h('a', { class: 'back-btn', href: '#/', 'aria-label': 'Back to the learning path' }, icon('back')),
-    h('div', { class: 'bar-title' }, dots, title),
+    h('a', { class: 'back-btn', href: '#/', 'aria-label': 'Back to the stages' }, icon('back')),
+    h('div', { class: 'bar-title' }, dots, mark, title),
     tools ? h('div', { class: 'bar-tools' }, tools) : null);
 }
+/** The stage's own picture, small, as the header's stage icon. */
+const stageMark = (id) => {
+  const art = PATH[id]?.art;
+  if (!art) return null;
+  return h('span', { class: 'stage-icon', 'aria-hidden': 'true' }, art.img ? img(art.img, '') : icon(art.icon));
+};
 /** The stage panel: header on top, the 16:9 stage frame under it. */
 const stagePanel = (header, ...inFrame) => h('div', { class: 'panel' }, header, h('div', { class: 'frame-box' }, h('div', { class: 'frame' }, inFrame)));
 
@@ -49,7 +55,7 @@ function showOverlay(cls, ...kids) {
   inertEls = frame ? [app.querySelector('.bar'), ...[...frame.children].filter((c) => c !== overlay)] : [app];
   inertEls.forEach((el) => { if (el) el.inert = true; });
   overlay.className = `overlay ${cls}`;
-  overlay.replaceChildren(h('div', { class: 'overlay-card' }, kids));
+  overlay.replaceChildren(h('div', { class: 'overlay-card' }, h('span', { class: 'overlay-art', 'aria-hidden': 'true' }, img('swiftee.base', '')), kids));
   overlay.hidden = false;
   overlay.querySelector('button')?.focus();
 }
@@ -86,17 +92,29 @@ class Runner {
     this.dots = h('ol', { class: 'dots', 'aria-label': 'Screens in this stage' });
     this.timer = h('span', { class: 'timer', role: 'timer', 'aria-label': 'Time left' });
     this.timerRing = h('span', { class: 'timer-ring' }, this.timer);
-    this.timerRing.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 56 30" aria-hidden="true"><path class="track" d="M4 27 A24 24 0 0 1 52 27" pathLength="100"/><path class="fill" d="M4 27 A24 24 0 0 1 52 27" pathLength="100"/></svg>');
+    this.timerRing.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 76 42" aria-hidden="true"><path class="track" d="M6 38 A32 32 0 0 1 70 38" pathLength="100"/><path class="fill" d="M6 38 A32 32 0 0 1 70 38" pathLength="100"/></svg>');
     this.pauseBtn = h('button', { type: 'button', class: 'round-btn pause-btn', 'aria-label': 'Pause', onclick: () => this.pause() }, icon('pause'));
     this.listenBtn = h('button', { type: 'button', class: 'round-btn listen-btn', 'aria-label': 'Listen again', onclick: () => this.listen() }, icon('speaker'));
+    // Hint pill: only after a first wrong try (LAYOUT-FORMATS B2)
+    this.hintBtn = h('button', { type: 'button', class: 'hint-pill', hidden: true, onclick: () => this.hintAction?.() }, img('swiftee.base', ''), h('span', {}, 'Hint'));
     this.main = h('main', { class: 'stage', id: 'stage', tabindex: '-1' });
-    clear(app).append(stagePanel(
+    // Feedback toast: top centre, over the header (LAYOUT-FORMATS Part E)
+    this.toastBadge = h('span', { class: 'toast-badge', 'aria-hidden': 'true' });
+    this.toastBody = h('div', { class: 'toast-body' });
+    this.toastActions = h('div', { class: 'toast-actions' });
+    this.toastEl = h('div', { class: 'toast', hidden: true, role: 'status' },
+      h('span', { class: 'toast-bird', 'aria-hidden': 'true' }, img('swiftee.base', ''), this.toastBadge), this.toastBody, this.toastActions);
+    const panel = stagePanel(
       topBar({
         dots: this.dots,
-        title: h('h1', { class: 'place-name' }, h('span', { class: 'stage-no' }, this.def.id), ' ', this.def.title),
-        tools: [this.def.practice ? h('span', { class: 'tag-practice' }, 'Practice') : null, this.pauseBtn, this.listenBtn, this.timerRing],
+        mark: stageMark(this.def.id),
+        title: h('h1', { class: 'place-name' }, this.def.title, this.def.practice ? h('span', { class: 'tag-practice' }, 'Practice') : null),
+        tools: [this.hintBtn, this.pauseBtn, this.listenBtn, this.timerRing],
       }),
-      this.main));
+      this.main);
+    panel.append(this.toastEl);
+    clear(app).append(panel);
+    this.renderTimer(this.countdown.limitMs); // the full time shows until the opening is over
     app.dataset.view = 'stage';
     app.dataset.stage = this.def.id;
   }
@@ -117,7 +135,8 @@ class Runner {
   renderTimer(ms) {
     this.timer.textContent = formatClock(ms);
     this.timerRing.style.setProperty('--used', String(Math.round((1 - ms / this.countdown.limitMs) * 1000) / 10));
-    this.timerRing.classList.toggle('low', ms <= 30000);
+    this.timerRing.classList.toggle('low', ms <= 30000 && ms > 0);
+    this.timerRing.classList.toggle('out', ms <= 0);
     this.listenBtn.disabled = !this.lastLine(); // nothing has been said on this screen yet
   }
 
@@ -135,9 +154,35 @@ class Runner {
     media.play(id, { signal: this.token?.signal }).catch(() => {}).finally(() => this.listenBtn.classList.remove('playing'));
   }
 
+  /** Screen 1 opens with the opening scene; the countdown starts when it is over (ctx.startTimer). */
   start(screen = 0) {
-    this.countdown.start();
+    if (screen > 0) this.countdown.start();
     return this.run(Math.min(screen, this.impl.screens.length - 1));
+  }
+
+  // ----- the feedback toast -----
+  /** Shows `content` in the toast. tone: ok (tick, green) · better (bulb, amber) · info (bulb, blue) · note (speaker, grey). */
+  showToast(content, tone = 'note') {
+    this.toastEl.dataset.tone = tone;
+    this.toastBadge.replaceChildren(icon({ ok: 'check', better: 'bulb', info: 'bulb', note: 'speaker' }[tone] || 'speaker'));
+    if (content.parentElement !== this.toastBody) this.toastBody.replaceChildren(content);
+    this.toastActions.replaceChildren();
+    this.toastEl.hidden = false;
+    this.fitToast();
+    app.querySelector('.bar')?.classList.add('toast-on'); // the dots, icon and title fade out while it shows
+  }
+  /** As wide as the gap between the dots and the right-hand tools allows, centred (14 px clear, 280-760 px). */
+  fitToast() {
+    const bar = app.querySelector('.bar'), dots = this.dots.getBoundingClientRect(), tools = app.querySelector('.bar-tools')?.getBoundingClientRect(), panel = this.toastEl.parentElement.getBoundingClientRect();
+    if (!bar || !tools) return;
+    const centre = panel.left + panel.width / 2;
+    const half = Math.min(centre - (dots.right + 14), tools.left - 14 - centre);
+    this.toastEl.style.width = `${Math.max(280, Math.min(760, Math.round(half * 2)))}px`;
+  }
+  hideToast() {
+    this.toastEl.hidden = true;
+    this.toastActions.replaceChildren();
+    app.querySelector('.bar')?.classList.remove('toast-on');
   }
 
   /**
@@ -175,6 +220,9 @@ class Runner {
     const ac = this.token = new AbortController();
     this.i = i; this.sub = sub; this.maxSeen = Math.max(this.maxSeen, i);
     this.logStart = media.log.length;
+    this.hideToast();
+    this.hintBtn.hidden = true; this.hintAction = null;
+    if (i > 0 && this.countdown.startedAt === null) this.countdown.start();
     store.setScreen(this.def.id, i);
     this.renderDots();
     clear(this.main);
@@ -185,10 +233,23 @@ class Runner {
     this.main.scrollTop = 0;
     const ctx = {
       root: this.main, signal: ac.signal, clock, media, speech, flags, store, stage: this.def, state: this.state,
-      play: (id) => media.play(id, { signal: ac.signal }),
+      play: (id) => { const done = media.play(id, { signal: ac.signal }); this.listenBtn.disabled = !this.lastLine(); return done; }, // Listen can replay it (the timer may not be running yet)
       wait: (ms) => clock.wait(flags.fast ? Math.min(ms, 20) : ms, ac.signal),
       subtitle: subtitleFor,
-      setSub: (s) => { this.sub = s; },
+      clipText: (id) => CLIPS[id]?.text || '',
+      clipDuration: (id) => getManifest().audio?.[id]?.duration || 0,
+      startTimer: () => { if (this.countdown.startedAt === null) this.countdown.start(); },
+      toast: {
+        show: (content, tone) => { if (!ac.signal.aborted) this.showToast(content, tone); },
+        hide: () => this.hideToast(),
+        /** Puts a button row in the toast when it is showing; false when it is not. */
+        addAction: (row) => { if (this.toastEl.hidden || ac.signal.aborted) return false; this.toastActions.append(row); return true; },
+      },
+      hint: {
+        enable: (fn) => { if (ac.signal.aborted) return; this.hintAction = fn; this.hintBtn.hidden = false; this.fitToast(); },
+        disable: () => { this.hintBtn.hidden = true; this.hintAction = null; },
+      },
+      setSub: (s) => { this.sub = s; this.hideToast(); this.hintBtn.hidden = true; this.hintAction = null; this.fitToast(); }, // a new part of the screen starts clean
       goto: (k, s) => this.run(k, s),
     };
     try {
@@ -321,7 +382,7 @@ function menu() {
       await raiseCover(go, `Stage ${def.id}`, def.title);
       location.hash = `#/stage/${def.id}`;
     });
-    const art = info.art.img ? img(info.art.img, '', 'card-img') : h('span', { class: 'card-tile' }, icon(info.art.icon));
+    const art = h('span', { class: 'card-tile' }, info.art.img ? img(info.art.img, '', 'card-img') : icon(info.art.icon));
     card.className = `path-card ${stateOf(chosen)}`;
     card.dataset.stage = def.id;
     card.replaceChildren(
@@ -333,7 +394,7 @@ function menu() {
           // the same time as the list beside it, not the countdown (review of 14 December 2026)
           h('li', {}, h('b', {}, def.time.replace(/ minutes$/, '')), h('span', {}, 'minutes'))),
         h('div', { class: 'card-actions' }, go)),
-      h('div', { class: 'card-art', 'aria-hidden': 'true' }, art));
+      h('div', { class: 'card-art', style: `--stage:${info.colour}`, 'aria-hidden': 'true' }, art));
   }
 
   // --- under the list: the word cards, the local reset, and the install button where on-device recognition can be installed ---
@@ -400,7 +461,7 @@ function wordsView() {
   app.dataset.view = 'words';
   delete app.dataset.stage;
   const main = h('main', { class: 'stage standalone', id: 'stage' });
-  clear(app).append(stagePanel(topBar({ title: h('h1', { class: 'place-name' }, 'Word cards') }), main));
+  clear(app).append(stagePanel(topBar({ title: h('h1', { class: 'place-name' }, 'Word cards'), mark: stageMark('7.4') }), main));
   const ac = new AbortController();
   viewAbort = ac;
   wordCards({

@@ -2,7 +2,8 @@
 // 1 Sentence 1 · 2 teaching pop-up · 3-6 Sentences 2-5 · 7 ten flip cards.
 import { h, button, icon, once } from '../core/dom.js';
 import { S74, sentenceTokens } from '../content/s74.js';
-import { split, bubblePanel, narrate, continueButton, img } from '../ui/common.js';
+import { split, bubblePanel, narrate, continueButton, img, opening } from '../ui/common.js';
+import { PATH } from '../content/path.js';
 import { choiceTask } from '../ui/choice.js';
 import { gsap, motionOff } from '../core/motion.js';
 
@@ -49,6 +50,7 @@ function highlightSentence(s, { readonly = false } = {}) {
 
 async function sentenceScreen(ctx, index) {
   const s = S74.sentences[index];
+  if (index === 0) await opening(ctx, PATH['7.4'].opening);
   const { left, right } = split(ctx, 'sentence-layout');
   const sent = highlightSentence(s);
   const read = h('button', { type: 'button', class: 'icon-btn read-btn', 'aria-label': 'Hear the sentence' }, icon('speaker'));
@@ -58,22 +60,21 @@ async function sentenceScreen(ctx, index) {
     reading = true; read.classList.add('playing');
     try { await ctx.play(s.clip); } catch { /* aborted */ } finally { reading = false; read.classList.remove('playing'); }
   });
-  // One line above the sentence: find the clue words, and the question (review of 10 December 2026).
-  left.append(h('div', { class: 'sentence-card' }, sent.el, h('div', { class: 'row between' }, h('p', { class: 'help prompt' }, s.prompt), read)));
+  // The sentence is what the learner reads (the visual card); the question is in the question card.
+  left.append(h('div', { class: 'sentence-card' }, read, sent.el));
   const panel = bubblePanel('plain');
   right.append(panel);
-  // The task is drawn first, so the narrator's picture box shows it; it cannot be used until she has finished.
+  // The question card: the question, then the three answers.
   const task = choiceTask(ctx, panel, {
-    label: s.prompt, showKeys: true,
+    question: s.prompt, help: 'Drag across the clue words, then tap one answer.',
     options: s.options.map((o) => ({ key: o.key, label: o.text })),
     correct: s.correct, right: s.right, hint: () => s.hint, reveal: s.reveal,
     onOutcome: (outcome) => {
       if (outcome === 'hint') sent.glow();   // after the first wrong tap, the clue words glow
       else sent.showClues();                  // the expected clue words are shown after the answer
     },
+    onHint: () => sent.glow(),
   });
-  task.catch(() => {});
-  if (index === 0) await narrate(ctx, 's74.n.intro'); // the narrator is on screen while she speaks
   await task;
   await continueButton(ctx, panel, 'Next');
 }

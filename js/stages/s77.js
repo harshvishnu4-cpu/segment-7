@@ -4,7 +4,8 @@ import { h, button, icon, once } from '../core/dom.js';
 import { S77, sendEnabled, liveChecklist } from '../content/s77.js';
 import { newReply, replyStep } from '../core/machines.js';
 import { allOk } from '../core/checks.js';
-import { bubblePanel, narrate, checkList, feedback, continueButton, img, panelShown } from '../ui/common.js';
+import { bubblePanel, narrate, checkList, feedback, continueButton, img, panelShown, opening } from '../ui/common.js';
+import { PATH } from '../content/path.js';
 
 const bubble = (who, text) => h('li', { class: `msg ${who}` },
   who === 'sana' ? h('span', { class: 'msg-avatar' }, img('sana.avatar', 'Sana')) : null,
@@ -32,10 +33,10 @@ async function replyScreen(ctx, k) {
   const task = h('div', { class: 'reply-task' }, ideas, k === 0 ? h('p', { class: 'instruction' }, S77.instruction) : null);
   const chat = h('section', { class: 'chat' },
     h('header', { class: 'chat-head' }, icon('back', 'chat-back'), h('span', { class: 'msg-avatar' }, img('sana.avatar', '')), h('span', { class: 'chat-name' }, S77.contact)),
-    h('div', { class: 'chat-scroll' }, thread, task), compose);
+    h('div', { class: 'chat-scroll' }, thread), compose);
   const panel = bubblePanel('plain');
   panel.classList.add('check-panel');
-  panel.hidden = true;
+  panel.append(task); // the question card: the two ideas and (with the first reply) the instruction
   ctx.root.append(h('div', { class: 'split chat-layout' }, h('section', { class: 'pane pane-visual' }, chat), h('section', { class: 'pane pane-panel' }, panel)));
   const scrollDown = () => { const s = chat.querySelector('.chat-scroll'); s.scrollTop = s.scrollHeight; };
 
@@ -53,7 +54,7 @@ async function replyScreen(ctx, k) {
   };
   box.addEventListener('input', refresh);
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send.click(); } });
-  if (k === 0) narrate(ctx, 's77.n.intro').catch(() => {}); // she speaks while the chat is already usable
+  if (k === 0) await opening(ctx, PATH['7.7'].opening); // the opening scene
   scrollDown();
   box.focus({ preventScroll: true });
 
@@ -75,7 +76,7 @@ async function replyScreen(ctx, k) {
     state = step.state;
     ctx.store.saveReply(R.id, { text, tries: state.sends }); // kept on the device only, also if the timer lapses
     clearGlow();
-    panel.replaceChildren(h('h2', { class: 'panel-title' }, 'Check your reply'), h('p', { class: 'you-said' }, 'You wrote: ', h('q', {}, text)), checkList(lines));
+    panel.replaceChildren(task, h('h2', { class: 'panel-title' }, 'Check your reply'), h('p', { class: 'you-said' }, 'You wrote: ', h('q', {}, text)), checkList(lines));
     panelShown(ctx, panel, true);
     if (step.outcome === 'revise') {
       // First try with a ✗: the reason is shown and the wrong or missing part glows.

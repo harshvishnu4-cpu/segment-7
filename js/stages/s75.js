@@ -2,7 +2,8 @@
 // 1 Part A delivery call (branching) · 2 checklist · 3 Part B charger · 4 Part C auto driver.
 import { h, icon } from '../core/dom.js';
 import { S75 } from '../content/s75.js';
-import { split, bubblePanel, narrate, feedback, continueButton, subtitleBar, img, panelShown, topOr } from '../ui/common.js';
+import { split, bubblePanel, narrate, narrateShown, feedback, continueButton, subtitleBar, img, panelShown, topOr, opening } from '../ui/common.js';
+import { PATH } from '../content/path.js';
 import { speakingTurn } from '../ui/speaking.js';
 import { choiceTask } from '../ui/choice.js';
 import { createCall } from '../ui/call.js';
@@ -47,7 +48,7 @@ async function partA(ctx) {
   const panel = bubblePanel('plain');
   panel.hidden = true;
   right.append(panel);
-  await narrate(ctx, 's75.n.intro'); // her picture box shows this call screen; then the phone rings
+  await opening(ctx, PATH['7.5'].opening); // the opening scene; then the phone rings
 
   await call.ring();
   await call.say('s75.a.dp1');
@@ -61,12 +62,12 @@ async function partA(ctx) {
   const instruction = h('p', { class: 'instruction' }, A.instruction);
   const gap = h('span', { class: 'gap-word' }, '\u2009');
   const sentence = h('p', { class: 'gap-sentence' }, `“${A.before} `, gap, ` ${A.after}”`);
-  panel.append(...[topOr(panel, instruction), mapA(A.mapLabels), sentence].filter(Boolean));
+  panel.append(instruction, sentence, mapA(A.mapLabels));
   panelShown(ctx, panel, true);
   const fill = (place, cls) => { gap.textContent = place || '\u2009'; gap.className = `gap-word${cls ? ' ' + cls : ''}`; };
   const reply = async (clip, face, alt) => { call.hold(false); call.setFace(face, alt); await call.say(clip); };
   await choiceTask(ctx, panel, {
-    showKeys: true, tryAgain: true, layout: 'words', label: 'Choose the place word for the gap',
+    tryAgain: true, help: 'Tap the place word for the gap.',
     options: A.options.map((o) => ({ key: o.key, label: o.place })),
     correct: A.correct, right: A.right,
     hint: (k) => A.hint(A.options.find((o) => o.key === k).place),
@@ -154,7 +155,7 @@ async function partC(ctx) {
   bar.set(C.speaker, ctx.subtitle(C.after));
   panel.replaceChildren();
   await ctx.play(C.after);
-  await continueButton(ctx, panel, 'Continue', { after: narrate(ctx, 's75.n.end').catch(() => {}) });
+  await continueButton(ctx, panel, 'Continue', { after: narrateShown(ctx, panel, 's75.n.end').catch(() => {}) });
 }
 
 export default {

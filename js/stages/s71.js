@@ -2,7 +2,8 @@
 // 1-3 guided video stops · 4 teaching card · 5 full four-turn run with deferred checks + bridge.
 import { h, button, firstClick } from '../core/dom.js';
 import { S71 } from '../content/s71.js';
-import { split, bubblePanel, narrate, checkList, feedback, stepList, continueButton, quote, panelShown } from '../ui/common.js';
+import { split, bubblePanel, narrate, narrateShown, checkList, feedback, stepList, continueButton, quote, panelShown, opening } from '../ui/common.js';
+import { PATH } from '../content/path.js';
 import { speakingTurn } from '../ui/speaking.js';
 import { createStoryboard } from '../ui/storyboard.js';
 
@@ -23,7 +24,7 @@ async function coachedStop(ctx, index, lead, { narrator = false, tail = null } =
   const stop = S71.stops[index];
   panel.hidden = true; // the picture has the whole frame while the narrator speaks and the video plays
   sb.show(lead[0]);
-  if (narrator) await narrate(ctx, 's71.n.intro'); // then the camera zooms into this picture and the video starts
+  if (narrator) await opening(ctx, PATH['7.1'].opening); // the opening scene; the timer starts when it is over
   await sb.play(lead);
   sb.freeze(true);
   panelShown(ctx, panel, true); // frozen at the stop: the video on the left, the instruction panel slides in on the right
@@ -122,7 +123,7 @@ async function fullRun(ctx) {
 
   // End: the narrator on screen with the link line to 7.2, then 'Continue'.
   panel.replaceChildren(heading);
-  await continueButton(ctx, panel, 'Continue', { after: narrate(ctx, 's71.n.end').catch(() => {}) });
+  await continueButton(ctx, panel, 'Continue', { after: narrateShown(ctx, panel, 's71.n.end').catch(() => {}) });
 }
 
 export default {

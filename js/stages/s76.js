@@ -3,7 +3,8 @@
 import { h, button, once } from '../core/dom.js';
 import { S76, sanaTokens } from '../content/s76.js';
 import { newFind, findStep, newHint, hintStep } from '../core/machines.js';
-import { split, bubblePanel, narrate, feedback, continueButton, img, topOr, useFoot } from '../ui/common.js';
+import { split, bubblePanel, narrate, narrateShown, feedback, continueButton, img, opening } from '../ui/common.js';
+import { PATH } from '../content/path.js';
 import { speakingTurn } from '../ui/speaking.js';
 import { createCall } from '../ui/call.js';
 import { CONFIG } from '../config.js';
@@ -60,17 +61,16 @@ async function task1(ctx) {
   };
   again.addEventListener('click', playCall);
 
-  await narrate(ctx, 's76.n.intro'); // her picture box shows Sana's call screen; then the phone rings
+  await opening(ctx, PATH['7.6'].opening); // the opening scene; then the phone rings
   await call.ring();
-  const instruction = topOr(panel, h('p', { class: 'instruction' }, T.instruction));
-  if (instruction) panel.append(instruction);
+  panel.append(h('p', { class: 'instruction' }, T.instruction));
   await playCall();
   locked = false;
 
   // --- find the 4 joining words ---
   const msg = h('div', { class: 'choice-feedback', 'aria-live': 'polite' });
   const check = button('Check', 'btn primary');
-  (useFoot(panel) || panel).append(msg, h('div', { class: 'row end' }, check)); // the feedback bar, with Check at its end
+  panel.append(h('div', { class: 'row end' }, check)); // the feedback shows in the toast
   let find = newFind();
   while (!find.done) {
     await once(check, 'click', ctx.signal);
@@ -80,13 +80,14 @@ async function task1(ctx) {
     step.extra.forEach((i) => { words[i].classList.remove('marked'); words[i].setAttribute('aria-pressed', 'false'); }); // not joining words
     step.found.forEach((i) => { words[i].classList.remove('marked'); words[i].classList.add('found'); });
     script.querySelectorAll('.glow').forEach((s) => s.classList.remove('glow'));
-    if (step.outcome === 'all') msg.replaceChildren(feedback(T.allFound, 'ok'));
+    if (step.outcome === 'all') { msg.replaceChildren(feedback(T.allFound, 'ok')); ctx.toast.show(msg, 'ok'); ctx.hint.disable(); }
     else if (step.outcome === 'hint') {
       step.missing.forEach((i) => sentences[toks[i].sentence].classList.add('glow')); // the sentence with the missed word glows
-      msg.replaceChildren(feedback(T.oneMore, 'better'));
+      msg.replaceChildren(feedback(T.oneMore, 'better')); ctx.toast.show(msg, 'better');
+      ctx.hint.enable(() => { ctx.toast.show(msg, 'better'); }); // the glowing sentence is the hint
     } else {
       step.missing.forEach((i) => words[i].classList.add('found', 'revealed')); // highlighted for the learner
-      msg.replaceChildren(...step.missing.map((i) => feedback(T.hereItIs(toks[i].join), 'info')));
+      msg.replaceChildren(...step.missing.map((i) => feedback(T.hereItIs(toks[i].join), 'info'))); ctx.toast.show(msg, 'info'); ctx.hint.disable();
     }
   }
   check.parentElement.remove();
@@ -168,7 +169,6 @@ async function answerCard(ctx, k) {
   // A short conversation: Sana's question on the left, and on the right Ananya's reply still in
   // two pieces, with the place for a joining word between them. Then the mic, to say it.
   left.append(h('div', { class: 'answer-col' },
-    taskLines(S76.task2.instruction),
     h('div', { class: 'answer-thread' },
       h('div', { class: 'ask' },
         h('span', { class: 'face-circle' }, img('sana.avatar', 'Sana')),
@@ -180,12 +180,12 @@ async function answerCard(ctx, k) {
           h('span', { class: 'idea-join', 'aria-hidden': 'true' }, '?'),
           h('p', { class: 'idea-card' }, card.ideas[1]))))));
   const panel = bubblePanel('speaking');
-  panel.hidden = true; // the task has the whole frame; the panel slides in with the typing box or the feedback
+  panel.append(taskLines(S76.task2.instruction)); // the question card: the instruction, then the typing box or the feedback
   right.append(panel);
   await ctx.play(card.question);
   await speakingTurn(ctx, panel, {
     maxSec: CONFIG.micLongSec, ringSec: CONFIG.micLongSec,
-    offerTyping: true, hearFirst: true, micOnPicture: 'below', panelLater: true,
+    offerTyping: true, hearFirst: true, micOnPicture: 'below',
     check: card.check,
     models: card.models, modelTexts: card.modelTexts, orClip: 'common.orShort', orText: 'Or:',
     labels: { hear: '▶ Hear what you said', next: 'Next' },
@@ -205,7 +205,7 @@ async function endOfCall(ctx) {
   right.append(panel);
   await call.say(S76.end.sana);
   call.end();
-  await continueButton(ctx, panel, 'Continue', { after: narrate(ctx, S76.end.narrator).catch(() => {}) });
+  await continueButton(ctx, panel, 'Continue', { after: narrateShown(ctx, panel, S76.end.narrator).catch(() => {}) });
 }
 
 export default {
