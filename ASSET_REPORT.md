@@ -10,7 +10,7 @@ Machine-readable version: [assets/manifest.json](assets/manifest.json). Visual v
 |---|---|
 | Pictures supplied in the Drive folder | 27 PNG, all downloaded to `assets/source/` with their original names |
 | Pictures supplied separately | 1: the narrator (`assets/source/narrator.png`), given by the project owner on 7 December 2026 |
-| Audio or video supplied | None |
+| Audio or video supplied | None for this segment. The narrator's talking video and drawn sheet are Segment 6's own files (below) |
 | Pictures the app uses (`assets/img/`) | 45, all resized or cropped from the 28 supplied files |
 | Audio clips (`assets/audio/`) | 110: 108 spoken lines and 2 sound effects, all development text-to-speech or synthesised |
 | Required assets that are missing | 12 (listed below), each with a marked fallback |
@@ -49,7 +49,7 @@ them, and plain labelled placeholders where a picture is missing.
 | `image (23).png` | Woman in a pink shirt, happy | 7.5 Part B (assumed, see below) | `face.woman-happy` |
 | `image (24).png` | Woman in a pink shirt, confused | 7.5 Part B (assumed, see below) | `face.woman-confused` |
 | `image (25).png` | Woman in a pink shirt, stern | Not shown | `face.woman-stern` |
-| `narrator.png` (supplied separately) | The narrator: a young woman in a sage green blazer, both palms open, on a pale lilac ground | All stages, whenever she speaks; shown whole, with the flat lilac background made transparent so that she is not in a card | `narrator.figure` |
+| `narrator.png` (supplied separately) | The narrator: a young woman in a sage green blazer, both palms open, on a pale lilac ground | Shown from 7 to 15 December 2026; not shown since the narrator became Segment 6's (below) | `narrator.figure` |
 | `Railway enquiry window with train times.png` | Enquiry window; the board shows 10:15, 11:40 and 12:25 and no platform number | 7.2 Scene D | `scene.railway-enquiry` |
 
 The railway picture was checked for the specific risk named in the specification: it does not
@@ -140,6 +140,18 @@ Swiftee, the course mascot on the stages screen, is two still pictures (`assets/
 and `swiftee-fly.png`), scaled down from the project owner's Swiftee set on this computer
 (`~/swiftee_gestures (7)/original_base.png` and `excited.png`). The animated Swiftee files named
 in `DESIGN.md` were not found.
+
+## The narrator from Segment 6
+
+On 16 December 2026 the project owner chose Segment 6's narrator for Segment 7, so that she looks
+and moves the same in every segment. Her files were copied unchanged from the owner's Segment 6
+site (segment-6.vercel.app), where Segment 5 uses them too:
+
+| File | What it is | Used | ID |
+|---|---|---|---|
+| `assets/vid/narrator-v3.webm` | 8 s video of her talking with her hands, transparent background, 772 × 672 | Opening and end scenes in Chrome, Edge and Firefox | `narrator.video` |
+| `assets/img/narrator-rest.png` | The video's first frame (made with ffmpeg) | Shown until the video can play | `narrator.rest` |
+| `assets/img/narrator-sheet.webp` | 16 drawn frames of her (rest, blink, mouth shapes, wave, point, open palm, nod) | The same scenes in Safari | `narrator.sheet` |
 
 ## Design reference
 

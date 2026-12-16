@@ -1,45 +1,59 @@
-# Narrator sprite lip sync
+# Narrator lip sync
 
-The lesson opening and closing narrator now uses a transparent static body plus nine mouth sprites. Phonetic timing is extracted from the existing narration and transcript, rather than randomized or driven only by volume. The browser samples `audio.currentTime`, so seeking, pause and replay remain aligned. If a rig asset cannot load, the original still remains visible. A narrator line without phonetic timing (the local speech-synthesis fallback, or a clip added without rebuilding the cues) gets a soft talking pattern instead. She also blinks, breathes and lifts her head a little on open sounds; placement and motion follow Segment 6 (see the project README, "The narrator").
+Since 16 December 2026 the narrator is Segment 6's narrator, from the same files as Segment 6 and
+Segment 5 (see the project README, "The narrator"). This folder holds the timing that keeps her
+mouth with her voice.
+
+- `narrator.json`: for every narrator clip, its sound-by-sound mouth timing (made with Rhubarb Lip
+  Sync from the recording and its text), the recording's SHA-256 fingerprint and its length.
+
+How the timing is used (`js/ui/narrator.js`), always at the audio's own clock, so pausing,
+seeking and replaying stay in step:
+
+- **The talking video** (Chrome, Edge, Firefox; `../vid/narrator-v3.webm`): it plays while the
+  timing says her voice sounds (any shape but rest, X), a little faster on open sounds; in a
+  pause it runs on to a frame with her mouth closed and holds; when she stops it goes back to her
+  rest. Which video frames show her mouth closed is written in `VIDEO_CLOSED` (one digit per
+  frame at 24 fps, measured from the video by Segment 6).
+- **The drawn narrator** (Safari, or `?narrator=sheet`; `../img/narrator-sheet.webp`, 4 × 4 frames
+  of 373 × 560): the timing's shape picks the frame. A closed M/B/P → lips together, B → smile with
+  teeth, C → E/I, D → wide A, E → uh, F → O/U, G → F/V, H → L/TH, X → rest. Frames 1 and 2 are the
+  blink, 12 to 15 the wave, point, open palm and nod.
+- A narrator line with no timing (the device voice) plays the talking (video) or a soft talking
+  pattern (drawn).
 
 ## View
 
-Start the project with `npm start`, then open `/narrator-preview.html`. Select a narration clip and use the audio controls. The A–H/Rest buttons inspect individual sprites. `index.html` uses the same component in narrator opening/closing scenes.
+Start the project with `npm start`, then open `/narrator-preview.html` (add `?narrator=sheet` for
+the drawn narrator). Pick a narration clip and use the audio controls.
 
-## Files
+## Rebuild the timing
 
-- `../img/narrator-mouths.png`: 1728 × 1152 transparent PNG atlas; 3 × 3 cells, each 576 × 384.
-- `../img/narrator-mouths-1x.png`: the same atlas at her picture's own scale (cells 192 × 128); this is the one the page uses.
-- `../img/narrator-blink.png`: her eyes half closed and closed (two rows), made from her own eyes; placed by `blink` in `sprites.json`.
-- `../img/narrator-rig-base.png`: 1122 × 1402 transparent body with a clean mouth area.
-- `sprites.json`: placement and cell metadata.
-- `narrator.json`: audio-aligned cues, original audio SHA-256 fingerprints, and durations.
-- `../source/narrator-rig/`: original generated raster art and complete prompts. Built-in image generation was used for still assets only.
-- `../../output/narrator/s71.n.intro.mp4`: FFmpeg-composited example using the existing narration audio, 1080 × 1350, 30 fps.
-
-Mouth order: A closed M/B/P, B narrow consonants/EE, C EH, D AH, E O, F OO, G F/V, H L, X rest. These are stylized visemes; automatic speech recognition can still need manual timing adjustment for individual sounds.
-
-## Rebuild
-
-Requires Node and FFmpeg. Cue extraction additionally requires [Rhubarb Lip Sync 1.14.0](https://github.com/DanielSWolf/rhubarb-lip-sync/releases/tag/v1.14.0). The downloaded macOS binary is Intel; this project's cues were produced with an Apple Silicon source build. The utility is a build-time dependency, never loaded in the browser.
+Requires Node and FFmpeg, and [Rhubarb Lip Sync 1.14.0](https://github.com/DanielSWolf/rhubarb-lip-sync/releases/tag/v1.14.0)
+(a build-time tool, never loaded in the browser). After replacing narration audio:
 
 ```sh
-node tools/cut-narrator.mjs assets/img/narrator.png assets/source/narrator-rig/cutout.png
-npm run build:narrator
-npm run build:narrator-motion   # 1× mouth atlas and the blink
 RHUBARB=/path/to/rhubarb npm run build:lipsync
-npm run export:narrator
 ```
 
-After replacing narration audio, regenerate the cues; their stored audio fingerprint is tested. To export a different line, use `node tools/export-narrator-preview.mjs s72.n.intro`. All artwork is composited from saved sprites; there is no video generation API.
+The stored audio fingerprints are tested, so a changed recording without new timing fails `npm test`.
+
+## The earlier narrator (14–15 December 2026)
+
+Her picture with a mouth sprite sheet (`../source/narrator-rig/`, `../img/narrator-rig-base.png`,
+`../img/narrator-mouths*.png`, `../img/narrator-blink.png`, `sprites.json`) is kept but no longer
+shown. `npm run build:narrator`, `npm run build:narrator-motion` and `npm run export:narrator`
+still rebuild it.
 
 ## Verify
 
 ```sh
 npm test
-# Start the static server on port 8717 for browser tests:
-PORT=8717 npm start
+PORT=8717 npm start      # the browser checks need the app on port 8717
 npm run test:lipsync
 ```
 
-The browser checks speech pose changes, alignment to the audio clock, pause, seek, other speakers, actual Media.stop, abort, natural completion, desktop/mobile placement, and missing-asset fallback.
+The browser check plays narrator lines on the preview page and in a lesson: the drawn narrator's
+frame follows the timing (several shapes, pause, seeking, another speaker), the video plays while
+her voice sounds and holds with her mouth closed in a pause and when she stops, the video still
+talks when the timing file is missing, and the narrator rests on stop, pause and abort.

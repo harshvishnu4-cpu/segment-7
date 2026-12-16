@@ -50,30 +50,26 @@ async function openStage(page, id) {
   await page.locator(`.path-card[data-stage="${id}"] .path-start`).click();
 }
 /**
- * The opening scene at the start of every stage (LAYOUT-FORMATS F2): the stage picture, her words
- * under it, and Start, which can be pressed once she has finished. The stage timer starts then.
+ * The opening scene at the start of every stage (Segment 5): the narrator speaks beside the stage
+ * picture; when she has finished, the picture grows and the stage moves on by itself (no button).
+ * The stage timer starts then. Resolves when the opening is over.
  */
 async function startOpening(page, timeout = 60000) {
-  const go = page.locator('.opening .opening-go');
-  await go.waitFor({ state: 'visible', timeout });
-  await page.waitForFunction(() => !document.querySelector('.opening .opening-go')?.disabled, null, { timeout });
-  await go.click();
+  await page.waitForFunction(() => window.__seg7.runner?.countdown.startedAt != null && !document.querySelector('#stage > .opening:not(.leaving)'), null, { timeout });
 }
 /**
- * The narrator on screen: her picture loaded and shown whole (not cropped, not stretched), inside the
- * panel and standing on its bottom edge (as in Segment 6), with her mouth sprite on her face.
+ * The narrator on screen (Segment 5): the talking video loaded and shown whole (not cropped, not
+ * stretched), big, standing on the panel's bottom edge, her furthest hand stopping before the picture or the card.
  */
 async function narratorShown(page, scope) {
   await page.waitForSelector(`${scope} .narrator-figure[data-lipsync="ready"]`, { timeout: 8000 });
   await page.waitForTimeout(600); // she has stepped in
-  return page.locator(`${scope} .narrator-figure img`).evaluate(async (i) => {
-    await i.decode().catch(() => {});
-    const b = i.getBoundingClientRect(), f = i.closest('.panel').getBoundingClientRect();
-    const m = i.parentElement.querySelector('.narrator-mouth')?.getBoundingClientRect();
-    return { loaded: i.naturalWidth > 0, whole: Math.abs(b.width / b.height - i.naturalWidth / i.naturalHeight) < 0.01,
-      inside: b.left >= f.left - 1 && b.right <= f.right + 1 && b.top >= f.top - 1,
-      onEdge: Math.abs(b.bottom - f.bottom) < 4,
-      mouth: !!m && m.left > b.left + b.width * 0.35 && m.right < b.right - b.width * 0.35 && m.top > b.top + b.height * 0.2 && m.bottom < b.top + b.height * 0.4 };
+  return page.locator(`${scope} .narrator-figure`).evaluate((f) => {
+    const m = f.querySelector('.narrator-media'), b = m.getBoundingClientRect(), pn = f.closest('.panel').getBoundingClientRect();
+    const target = f.parentElement.querySelector('.opening-pic, .closing-card').getBoundingClientRect();
+    const natural = m.tagName === 'VIDEO' ? m.videoWidth / m.videoHeight : m.width / m.height;
+    return { kind: f.dataset.kind, loaded: m.tagName === 'VIDEO' ? m.readyState >= 2 : true, whole: Math.abs(b.width / b.height - natural) < 0.01,
+      clear: b.right <= target.left + 1, onEdge: Math.abs(b.bottom - pn.bottom) < 4, tall: b.height > pn.height * 0.5 };
   });
 }
 async function done(page, id) {
@@ -147,7 +143,7 @@ await step('7.1: three coached turns, teaching card, four uncoached turns with d
   for (let k = 0; k < 4; k++) {
     await p.locator('.typed-input:visible').waitFor();
     expect(await p.locator('.checks').count() === 0, `turn ${k + 1}: no feedback during the run`);
-    expect((await text(p, '.pane-panel .instruction')).includes(S71.run2.turns[k].instruction), `turn ${k + 1} instruction, in the question card`);
+    expect((await text(p, '.panel > .instr .instruction')).includes(S71.run2.turns[k].instruction), `turn ${k + 1} instruction, in the instruction bar on top`);
     await say(p, turns[k]);
   }
   await p.waitForSelector('.results');
@@ -164,9 +160,9 @@ await step('7.1: three coached turns, teaching card, four uncoached turns with d
   expect(await p.locator('.result-row button').count() === 0, 'only one turn can be redone');
   await click(p, '▶ Hear your run'); await p.waitForTimeout(400);
   await click(p, 'Continue');
-  await p.waitForSelector('.closing .narrator-figure img');
+  await p.waitForSelector('.closing .narrator-figure .narrator-media');
   const end71 = await narratorShown(p, '.closing');
-  expect(end71.loaded && end71.whole && end71.inside && end71.onEdge && end71.mouth && (await text(p, '.closing-line')).length > 10, 'the end of the stage: the narrator, whole, on the panel edge, beside her link line: ' + JSON.stringify(end71));
+  expect(end71.loaded && end71.whole && end71.clear && end71.onEdge && end71.tall && (await text(p, '.closing-line')).length > 10, 'the end of the stage: the narrator, whole, big, on the panel edge, beside her link line: ' + JSON.stringify(end71));
   await shot(p, '7.1-closing.png');
   await click(p, 'Continue'); // after the narrator's link line
   await done(p, '7.1');
@@ -216,7 +212,7 @@ await step('7.2: fast audio once (no replay), skip still unlocks slow, hint rule
   expect((await p.locator('.options .option-text').allTextContents()).join('|') === 'three|five|seven', 'answer cards in words');
   await p.locator('.card-option[data-key="three"]').click();
   await p.waitForSelector('.feedback.tone-better');
-  expect((await text(p, '.toast:not([hidden]) .choice-feedback')).includes('Listen to the slow version again. Count the days.'), 'hint after first wrong, in the toast at the top');
+  expect((await text(p, '.toast:not([hidden]) .choice-feedback')).includes('Listen to the slow version again. Count the days.'), 'hint after first wrong, in the feedback sheet at the bottom');
   expect(await p.locator('.hint-pill').isVisible(), 'the Hint pill shows after a wrong try');
   expect(await btn(p, 'Continue').count() === 0, 'not finished after one wrong');
   await p.locator('.card-option[data-key="seven"]').click();
@@ -270,7 +266,7 @@ await step('7.3: six gaps across three calls, teaching card after Call A, option
   const s = await enter(browser, '7.3'); const p = s.page;
   expect(await p.locator('.dot').count() === 6, '6 logical screens');
   // (with ?fast=1 her line ends at once and she steps away: her placement is checked at normal speed in the pause test)
-  const open73 = await p.evaluate(() => ({ pic: !!document.querySelector('.opening .opening-img'), words: document.querySelector('.opening-caption')?.textContent || '', narrator: !!document.querySelector('.opening .narrator-figure img') }));
+  const open73 = await p.evaluate(() => ({ pic: !!document.querySelector('.opening .opening-img'), words: document.querySelector('.opening-caption')?.textContent || '', narrator: !!document.querySelector('.opening .narrator-figure .narrator-media') }));
   expect(open73.pic && open73.words.length > 5 && open73.narrator, 'the opening scene: the narrator, the stage picture and her words: ' + JSON.stringify(open73));
   await startOpening(p);
   let gaps = 0;
@@ -326,7 +322,9 @@ await step('7.4: five questions with highlight + hint rule, pop-up after Sentenc
   await p.mouse.move(a.x + 4, a.y + a.height / 2); await p.mouse.down();
   await p.mouse.move(b.x + b.width - 4, b.y + b.height / 2, { steps: 8 }); await p.mouse.up();
   expect(await p.locator('.sentence .word.marked').count() >= 3, 'drag highlights several words');
-  expect((await text(p, '.pane-panel .question')) === 'Find the clue words. What does ‘corridor’ mean?' && await p.locator('.sentence-card .question, .sentence-card .help').count() === 0, 'the question is in the question card on the left; the card on the right holds only the sentence');
+  expect((await text(p, '.panel > .instr .question')) === 'Find the clue words. What does ‘corridor’ mean?' && await p.locator('.sentence-card .question, .sentence-card .help').count() === 0, 'the question is in the instruction bar on top; the box with the sentence holds only the sentence');
+  const sides = await p.evaluate(() => ({ sentence: document.querySelector('.sentence-card').getBoundingClientRect().left, answers: document.querySelector('.pane-panel .options').getBoundingClientRect().left }));
+  expect(sides.sentence < sides.answers, 'the sentence is in the box on the left, the answers on the right (Segment 5): ' + JSON.stringify(sides));
   expect((await p.locator('.option-key').allTextContents()).join('') === 'ABC', 'options labelled A, B and C');
   await p.locator('.card-option[data-key="a"]').click();
   await p.waitForSelector('.sentence.glow-clues');
@@ -384,7 +382,7 @@ await step('7.5: branching call with conditional faces, checklist, map relations
   await p.waitForSelector('.card-option');
   expect((await text(p, '.gap-sentence')).startsWith('“The vegetable market. My house is') && (await p.locator('.pane-panel .options .option-text').allTextContents()).join('|') === 'across from|just past|behind', 'the reply once, with a gap, and the three place words to pick from');
   expect(await p.locator('.situation').count() === 0, 'no card at the top');
-  expect((await p.locator('.call-face img').getAttribute('src')).includes('happy') && (await text(p, '.pane-panel .instruction')).includes('Look at the map'), 'a normal face, and the instruction, before the learner answers');
+  expect((await p.locator('.call-face img').getAttribute('src')).includes('happy') && (await text(p, '.panel > .instr .instruction')).includes('Look at the map'), 'a normal face, and the instruction (in the bar on top), before the learner answers');
   await p.locator('.card-option[data-key="a"]').click();
   await p.waitForSelector('text=Try again');
   expect((await text(p, '.choice-feedback')).includes('Your house is not across from the temple. Look at the map again.'), 'hint names the tapped place word');
@@ -505,7 +503,7 @@ await step('7.7: Send only with a joining word, all four replies checked, edit-a
   const box = p.locator('.compose-input'), send = p.locator('.send');
   await startOpening(p);
   await box.waitFor();
-  expect((await text(p, '.pane-panel .reply-task')).includes(S77.instruction), 'the question card: the two ideas and the instruction (reply 1)');
+  expect((await text(p, '.pane-panel .reply-task')).length > 10 && (await text(p, '.panel > .instr .instruction')).includes(S77.instruction), 'the two ideas in the answer box and the instruction in the bar on top (reply 1)');
   expect(await p.locator('.dot').count() === 5, '5 screens');
   await box.fill('I want to come.');
   expect(await send.getAttribute('aria-disabled') === 'true', 'Send disabled without a joining word');
@@ -602,27 +600,27 @@ await step('pause: real audio and the timer freeze; only Paused / Resume / Back;
     const pic = document.querySelector('.opening-pic').getBoundingClientRect(), frame = document.querySelector('.frame').getBoundingClientRect();
     return { loaded: i.naturalWidth > 0, whole: getComputedStyle(i).objectFit === 'contain',
       inside: pic.top >= frame.top - 1 && pic.bottom <= frame.bottom + 1 && pic.left >= frame.left - 1 && pic.right <= frame.right + 1,
-      words: document.querySelector('.opening-caption').textContent, locked: document.querySelector('.opening-go').disabled };
+      words: document.querySelector('.opening-caption').textContent, button: !!document.querySelector('.opening button') };
   });
   const fig = await narratorShown(p, '.opening');
   expect(op.loaded && op.whole && op.inside, 'the stage picture is shown whole inside the frame: ' + JSON.stringify(op));
-  expect(fig.loaded && fig.whole && fig.inside && fig.onEdge && fig.mouth, 'the narrator stands beside it on the panel edge, whole, not cropped, her mouth sprite on her face: ' + JSON.stringify(fig));
-  // lip sync: her mouth shape is the one the clip's timing gives for where the audio is now
+  expect(fig.kind === 'video' && fig.loaded && fig.whole && fig.clear && fig.onEdge && fig.tall, 'the narrator (the talking video) stands big beside it on the panel edge, whole, her hand short of the picture: ' + JSON.stringify(fig));
+  // lip sync: the video plays while her voice sounds (by the clip's timing at the audio's clock); her words are lit as she says them
   const sync = await p.evaluate(async () => {
     const timings = await (await fetch('/assets/lipsync/narrator.json')).json();
-    const cues = timings.clips['s72.n.intro'].mouthCues, f = document.querySelector('.opening .narrator-figure'), a = window.__seg7.media.audio;
+    const cues = timings.clips['s72.n.intro'].mouthCues, f = document.querySelector('.opening .narrator-figure'), a = window.__seg7.media.audio, v = f.querySelector('video');
     const at = (t) => cues.find((c) => t >= c.start && t < c.end)?.value || 'X';
-    const out = [];
+    let voiced = 0, playing = 0; const times = new Set(), lit = new Set();
     for (let k = 0; k < 40; k++) {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const t = a.currentTime, shown = f.dataset.mouth;
-      out.push({ shown, ok: [t - 0.04, t, t + 0.04].some((x) => at(x) === shown) });
+      if (at(a.currentTime) !== 'X') { voiced++; if (!v.paused) playing++; }
+      times.add(v.currentTime.toFixed(2)); lit.add(document.querySelector('.opening-caption .w.on')?.textContent);
     }
-    return { matched: out.filter((o) => o.ok).length, shapes: [...new Set(out.map((o) => o.shown))].length, speaking: f.dataset.speaking };
+    return { voiced, playing, moved: times.size, words: lit.size, speaking: f.dataset.speaking };
   });
-  expect(sync.matched >= 37 && sync.shapes >= 3 && sync.speaking === 'true', 'her mouth follows the clip’s timing by the audio clock: ' + JSON.stringify(sync));
+  expect(sync.voiced > 20 && sync.playing >= sync.voiced * 0.9 && sync.moved > 10 && sync.words >= 3 && sync.speaking === 'true', 'the video talks while her voice sounds, and her words are lit one by one: ' + JSON.stringify(sync));
   await shot(p, '7.2-opening-narrator.png');
-  expect(op.words.length > 5 && op.locked, 'her words are under the picture, and Start waits until she has finished: ' + JSON.stringify(op));
+  expect(op.words.length > 5 && !op.button, 'her words are under the picture; there is no button (the stage moves on by itself): ' + JSON.stringify(op));
   expect((await text(p, '.bar .place-name')).includes('Ask Before You Guess'), 'the stage title is in the header');
   const full = await text(p, '.timer');
   await p.getByRole('button', { name: 'Pause' }).click();
@@ -634,42 +632,44 @@ await step('pause: real audio and the timer freeze; only Paused / Resume / Back;
   await p.waitForTimeout(2300);
   const t1 = await p.evaluate(() => ({ t: window.__seg7.media.audio.currentTime, paused: window.__seg7.media.audio.paused, timer: document.querySelector('.timer').textContent }));
   expect(t0.paused && t1.paused && Math.abs(t1.t - t0.t) < 0.05, 'audio frozen while paused');
-  const rest = await p.evaluate(() => { const f = document.querySelector('.opening .narrator-figure'); return { mouth: f.dataset.mouth, speaking: f.dataset.speaking }; });
-  expect(rest.mouth === 'X' && rest.speaking === 'false', 'paused: her mouth rests: ' + JSON.stringify(rest));
+  const rest = await p.evaluate(() => { const f = document.querySelector('.opening .narrator-figure'); return { mouth: f.dataset.mouth, speaking: f.dataset.speaking, video: f.querySelector('video').paused }; });
+  expect(rest.mouth === 'closed' && rest.speaking === 'false' && rest.video, 'paused: she rests: ' + JSON.stringify(rest));
   expect(t0.timer === full && t1.timer === full, 'the timer does not run during the opening scene: ' + JSON.stringify([full, t0.timer, t1.timer]));
   await click(p, 'Resume');
   await p.waitForFunction((from) => { const a = window.__seg7.media.audio; return !a.paused && a.currentTime > from + 0.3; }, t1.t);
   expect((await p.evaluate(() => window.__seg7.media.log)).filter((x) => x === 's72.n.intro').length === 1, 'resume does not replay the line');
-  await p.waitForFunction(() => !document.querySelector('.opening-go')?.disabled, null, { timeout: 40000 }); // she has finished
-  await p.waitForTimeout(1300); // she steps away and the picture grows (1 s)
+  await p.waitForSelector('.opening.grow', { timeout: 40000 }); // she has finished
+  await p.waitForTimeout(1200); // she steps away and the picture grows (1 s)
   const grown = await p.evaluate(() => {
     const pic = document.querySelector('.opening-pic').getBoundingClientRect(), frame = document.querySelector('.frame').getBoundingClientRect();
-    const go = document.querySelector('.opening-go'), fig = document.querySelector('.opening .narrator-figure');
-    return { grow: document.querySelector('.opening').classList.contains('grow'), width: Math.round(pic.width - frame.width), left: Math.round(pic.left - frame.left),
-      startShown: getComputedStyle(go).opacity === '1', goneNarrator: getComputedStyle(fig).opacity === '0', mouth: fig.dataset.mouth };
+    const fig = document.querySelector('.opening .narrator-figure'), full = Math.min(frame.width, frame.height * 16 / 9);
+    return { grow: document.querySelector('.opening').classList.contains('grow'), width: Math.round(pic.width - full), centred: Math.round(pic.left + pic.width / 2 - (frame.left + frame.width / 2)),
+      goneNarrator: getComputedStyle(fig).opacity === '0', mouth: fig.dataset.mouth, timer: !!window.__seg7.runner.countdown.startedAt };
   });
-  expect(grown.grow && Math.abs(grown.width) <= 1 && Math.abs(grown.left) <= 1 && grown.startShown && grown.goneNarrator && grown.mouth === 'X',
-    'when she has finished she steps away, the picture grows to the full width and Start comes up: ' + JSON.stringify(grown));
+  expect(grown.grow && Math.abs(grown.width) <= 1 && Math.abs(grown.centred) <= 1 && grown.goneNarrator && grown.mouth === 'closed' && grown.timer,
+    'when she has finished she steps away, the picture grows to its full size and the stage time starts: ' + JSON.stringify(grown));
   await shot(p, '7.2-opening-grown.png');
-  // Change of screen: the old screen stays underneath while the new one fades in, so the frame
-  // is never left showing its dark background between two pictures.
+  // Change of screen (by itself, a moment later): the old screen stays underneath while the new one
+  // fades in, so the frame is never left showing its dark background between two pictures.
   const gap = await p.evaluate(() => new Promise((resolve) => {
-    document.querySelector('.opening-go').click();
-    const t0 = performance.now(); let worst = 0, sawGhost = false, frames = 0;
+    let t0 = 0, worst = 0, sawGhost = false, frames = 0; const begin = performance.now();
     const tick = () => {
       const ghost = document.querySelector('.stage-ghost');
-      const next = document.querySelector('#stage > *');
-      const under = ghost ? Number(getComputedStyle(ghost).opacity) : 0;
-      const over = next ? Number(getComputedStyle(next).opacity) : 0;
-      sawGhost ||= !!ghost; frames++;
-      worst = Math.max(worst, (1 - under) * (1 - over));
-      if (performance.now() - t0 < 900) requestAnimationFrame(tick);
-      else resolve({ worst: Math.round(worst * 100) / 100, sawGhost, frames, left: !!document.querySelector('.stage-ghost'), screen: document.querySelector('#stage').dataset.screen });
+      if (!t0 && (ghost || document.querySelector('#stage').dataset.screen === '2')) t0 = performance.now();
+      if (t0) {
+        const next = document.querySelector('#stage > *');
+        const under = ghost ? Number(getComputedStyle(ghost).opacity) : 0;
+        const over = next ? Number(getComputedStyle(next).opacity) : 0;
+        sawGhost ||= !!ghost; frames++;
+        worst = Math.max(worst, (1 - under) * (1 - over));
+      }
+      if ((t0 && performance.now() - t0 >= 900) || performance.now() - begin > 6000) resolve({ worst: Math.round(worst * 100) / 100, sawGhost, frames, left: !!document.querySelector('.stage-ghost'), screen: document.querySelector('#stage').dataset.screen });
+      else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }));
   expect(gap.screen === '2' && gap.sawGhost && !gap.left && gap.frames > 10 && gap.worst < 0.15, 'no dark gap between two screens: ' + JSON.stringify(gap));
-  await p.waitForFunction((t) => document.querySelector('.timer').textContent !== t, full, { timeout: 5000 }); // the timer starts after the opening
+  await p.waitForFunction((t) => document.querySelector('.timer').textContent !== t, full, { timeout: 5000 }); // the timer runs once the opening is over
   await p.getByRole('button', { name: 'Pause' }).click();
   const c0 = await text(p, '.timer'); await p.waitForTimeout(1500);
   expect(c0 === await text(p, '.timer'), 'countdown frozen while paused');
@@ -707,23 +707,23 @@ await step('missing media: a clip that cannot load does not trap the learner', a
   await finish(s);
 });
 
-await step('header (LAYOUT-FORMATS): back, dots, stage icon, title with Practice, pause, listen and the half-ring timer in one row inside the stage panel; Listen plays the last line again', async () => {
+await step('header (Segment 5): back, dots, title with Practice, pause, listen, full screen and the half-ring timer in one row inside the stage panel; Listen plays the last line again', async () => {
   const s = await enter(browser, '7.3', '/?speech=typed'); const p = s.page;
-  const bar = await p.evaluate(() => {
-    const b = document.querySelector('.bar');
-    const r = ['.back-btn', '.dots', '.stage-icon', '.place-name', '.pause-btn', '.listen-btn', '.timer-ring'].map((q) => b.querySelector(q)?.getBoundingClientRect());
-    const mid = (x) => x.top + x.height / 2;
-    return { inPanel: !!b.closest('.panel'), all: r.every(Boolean), oneRow: r.every((x) => x && Math.abs(mid(x) - mid(r[0])) < 12), inOrder: r.every((x, i) => i === 0 || (x && r[i - 1] && x.left >= r[i - 1].right - 1)),
-      tag: !!b.querySelector('.place-name .tag-practice'), hintHidden: b.querySelector('.hint-pill')?.hidden === true };
-  });
-  expect(bar.inPanel && bar.all && bar.oneRow && bar.inOrder && bar.tag, 'one header row inside the panel, in the order of LAYOUT-FORMATS: ' + JSON.stringify(bar));
-  expect(bar.hintHidden, 'the Hint pill waits for a wrong try');
-  expect(await p.locator('.frame .dots, .frame .pause-btn').count() === 0, 'no controls left inside the stage frame');
   await p.waitForFunction(() => window.__seg7.media.log.includes('s73.n.intro') && !window.__seg7.media.current, null, { timeout: 40000 });
   const before = await p.evaluate(() => window.__seg7.media.log.filter((x) => x === 's73.n.intro').length);
   await p.locator('.listen-btn').click();
   await p.waitForFunction((n) => window.__seg7.media.log.filter((x) => x === 's73.n.intro').length === n + 1, before);
   await startOpening(p);
+  const bar = await p.evaluate(() => {
+    const b = document.querySelector('.bar');
+    const r = ['.back-btn', '.dots', '.place-name', '.pause-btn', '.listen-btn', '.fs-btn', '.timer-ring'].map((q) => b.querySelector(q)?.getBoundingClientRect());
+    const mid = (x) => x.top + x.height / 2;
+    return { sizes: r.map((x) => x && Math.round(x.width)), inPanel: !!b.closest('.panel'), all: r.every((x) => x && x.width > 0), oneRow: r.every((x) => x && Math.abs(mid(x) - mid(r[0])) < 12), inOrder: r.every((x, i) => i === 0 || (x && r[i - 1] && x.left >= r[i - 1].right - 1)),
+      tag: !!b.querySelector('.place-name .tag-practice'), hintHidden: b.querySelector('.hint-pill')?.hidden === true };
+  });
+  expect(bar.inPanel && bar.all && bar.oneRow && bar.inOrder && bar.tag, 'one header row inside the panel, in the order of Segment 5: ' + JSON.stringify(bar));
+  expect(bar.hintHidden, 'the Hint pill waits for a wrong try');
+  expect(await p.locator('.frame .dots, .frame .pause-btn').count() === 0, 'no controls left inside the stage frame');
   await p.waitForFunction(() => parseFloat(document.querySelector('.timer-ring').style.getPropertyValue('--used')) > 0, null, { timeout: 5000 });
   const used = await p.evaluate(() => parseFloat(document.querySelector('.timer-ring').style.getPropertyValue('--used')));
   expect(used > 0 && used < 100, 'after the opening the half ring has started to fill: ' + used);
@@ -928,13 +928,13 @@ await step('7.6 answers: the question card holds the instruction; the mic stands
     const vis = document.querySelector('.pane-visual'), m = document.querySelector('.mic'), cards = document.querySelector('.idea-cards');
     return {
       dx: Math.round(c(m) - c(vis)), below: m.getBoundingClientRect().top >= cards.getBoundingClientRect().bottom, onPicture: !!document.querySelector('.pane-visual .mic'),
-      panel: !document.querySelector('.pane-panel .bubble-panel').hidden, task: document.querySelector('.pane-panel .answer-task')?.textContent || '',
-      chips: [...document.querySelectorAll('.pane-panel .answer-how .join-chip')].map((e) => e.textContent).join(','),
+      panel: !document.querySelector('.pane-panel .bubble-panel').hidden, task: document.querySelector('.panel > .instr .answer-task')?.textContent || '',
+      chips: [...document.querySelectorAll('.panel > .instr .answer-how .join-chip')].map((e) => e.textContent).join(','),
       ask: document.querySelector('.ask-bubble').textContent, bars: document.querySelectorAll('.pane-visual .subtitles').length,
     };
   });
   expect(Math.abs(ready.dx) <= 3 && ready.below && ready.onPicture, 'the mic is in the centre of the visual card, under the two ideas: ' + JSON.stringify(ready));
-  expect(ready.panel && flat(ready.task) === flat(S76.task2.instruction), 'the question card on the left holds the instruction, in its words: ' + ready.task);
+  expect(ready.panel && flat(ready.task) === flat(S76.task2.instruction), 'the instruction bar on top holds the instruction, in its words: ' + ready.task);
   expect(ready.chips === 'and,but,because', 'the three joining words are shown as chips: ' + ready.chips);
   expect(ready.ask.includes(S76.task2.cards[0].questionText) && ready.bars === 0, 'Sana’s question is a chat message, not a subtitle bar');
   expect(await p.locator('.idea-card').count() === 2, 'two idea cards');

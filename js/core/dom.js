@@ -73,6 +73,9 @@ const ICONS = {
   phone: '<path d="M6.6 3.5 9 3l1.8 4.3-1.9 1.4a11 11 0 0 0 6.4 6.4l1.4-1.9L21 15l-.5 2.4a2.5 2.5 0 0 1-2.7 2A15.5 15.5 0 0 1 4.6 6.2a2.5 2.5 0 0 1 2-2.7Z"/>',
   micOff: '<path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15Z"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
   send: '<path d="M3.5 20.5 21 12 3.5 3.5l2.8 7.2L14 12l-7.7 1.3-2.8 7.2Z"/>',
+  fsIn: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  fsOut: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  soundOff: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   back: '<path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
   tortoise: '<path d="M5 15a7 7 0 0 1 14 0Z"/><circle cx="20.5" cy="13" r="2"/><path d="M7 15v2.5M16.5 15v2.5M3 15h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 };

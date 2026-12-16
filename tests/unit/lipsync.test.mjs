@@ -52,14 +52,18 @@ test('her words change sentence at the pause in her voice nearest to where each 
   const one=sentenceStarts(['A.','B.','C.'],3,[{start:1,end:1.4,value:'X'}]); // one pause cannot start two sentences
   assert.ok(one[2]>one[1],JSON.stringify(one));
 });
-test('the sprite sheet entries point at built files of the right size',()=>{
+test('the narrator files from Segment 6 are in place: the talking video, its first frame and the drawn sheet',()=>{
   const root=new URL('../../',import.meta.url);
-  const s=JSON.parse(readFileSync(new URL('assets/lipsync/sprites.json',root)));
-  const png=(path)=>{const b=readFileSync(new URL(path,root));assert.equal(b.toString('latin1',1,4),'PNG',path);return {w:b.readUInt32BE(16),h:b.readUInt32BE(20)};};
-  const base=png('assets/img/narrator-rig-base.png');assert.deepEqual(base,{w:s.width,h:s.height});
-  const atlas=png(s.atlas.path);assert.deepEqual(atlas,{w:s.atlas.width,h:s.atlas.height});
-  assert.equal(atlas.w/3,s.placement.width,'the mouth cells are drawn at the picture’s own scale');
-  const blink=png(s.blink.path);assert.deepEqual(blink,{w:s.blink.width,h:s.blink.height*s.blink.frames.length});
-  assert.deepEqual(s.blink.frames,['half','closed']);
-  assert.ok(s.blink.x>=0&&s.blink.y>=0&&s.blink.x+s.blink.width<=s.width&&s.blink.y+s.blink.height<=s.height);
+  const video=readFileSync(new URL('assets/vid/narrator-v3.webm',root));
+  assert.equal(video.readUInt32BE(0),0x1A45DFA3,'a WebM file');
+  const still=readFileSync(new URL('assets/img/narrator-rest.png',root));
+  assert.equal(still.toString('latin1',1,4),'PNG');
+  assert.deepEqual({w:still.readUInt32BE(16),h:still.readUInt32BE(20)},{w:772,h:672},'the still is the video’s size');
+  const sheet=readFileSync(new URL('assets/img/narrator-sheet.webp',root));
+  assert.equal(sheet.toString('latin1',8,16),'WEBPVP8X');
+  const w=sheet.readUIntLE(24,3)+1,h=sheet.readUIntLE(27,3)+1;
+  assert.deepEqual({w,h},{w:4*373,h:4*560},'4 × 4 frames of 373 × 560');
+  const src=readFileSync(new URL('js/ui/narrator.js',root),'utf8');
+  const closed=src.match(/VIDEO_CLOSED = '([01]+)'/)[1];
+  assert.equal(closed.length,8*24,'one mouth mark per frame of the 8-second video');
 });

@@ -18,10 +18,17 @@ export class Media {
     this.blobUrl = null;
     this.onLocked = null; // async () => void : ask the learner for a tap, then resolve
     this.log = []; // ids played, newest last (used by tests and for debugging)
+    this.muted = false; // sound off (the button at the bottom left): the voices play silently, so everything else keeps its timing
     clock.onChange((paused) => {
       if (!this.current) return;
       if (paused) { this.audio.pause(); globalThis.speechSynthesis?.pause?.(); } else if (this.current.kind === 'audio') this.audio.play().catch(() => {}); else globalThis.speechSynthesis?.resume?.();
     });
+  }
+
+  /** Sound off or on: the audio element is muted, and the device voice speaks at volume 0. */
+  setMuted(on) {
+    this.muted = !!on;
+    this.audio.muted = this.muted;
   }
 
   /** Stops whatever is playing. The interrupted play() resolves with 'stopped'. */
@@ -99,7 +106,7 @@ export class Media {
     if (!synth || !voice || !text) return this.clock.wait(estimate(text) * 1000, signal).then(() => 'fallback');
     return new Promise((resolve, reject) => {
       const u = new SpeechSynthesisUtterance(text);
-      u.voice = voice; u.lang = voice.lang;
+      u.voice = voice; u.lang = voice.lang; u.volume = this.muted ? 0 : 1;
       const me = { kind: 'tts', finish: (reason) => { signal?.removeEventListener('abort', onAbort); resolve(reason); } };
       const onAbort = () => { if (this.current === me) { this.current = null; synth.cancel(); } reject(abortError()); };
       u.onend = u.onerror = () => { if (this.current === me) { this.current = null; me.finish('fallback'); } };

@@ -185,7 +185,43 @@
    "verified": "visual inspection",
    "width": 1122,
    "height": 1402,
-   "note": "Supplied by the project owner in the conversation on 7 December 2026, not from the Drive folder. Shown whole whenever she speaks."
+   "note": "Supplied by the project owner in the conversation on 7 December 2026, not from the Drive folder. Shown whole whenever she speaks. Not shown since 16 December 2026: the narrator is now Segment 6’s (narrator.video, narrator.sheet)."
+  },
+  "narrator.video": {
+   "path": "assets/vid/narrator-v3.webm",
+   "type": "video",
+   "stage": "all",
+   "purpose": "The course narrator talking with her hands (Segment 6 and Segment 5's narrator), transparent background, 8 s, 24 fps",
+   "source": "https://segment-6.vercel.app/assets/vid/narrator-v3.webm (the project owner's Segment 6)",
+   "derivation": "copied unchanged",
+   "verified": "visual inspection",
+   "width": 772,
+   "height": 672,
+   "note": "Used from 16 December 2026, when the project owner chose Segment 6's narrator. Chrome, Edge and Firefox."
+  },
+  "narrator.rest": {
+   "path": "assets/img/narrator-rest.png",
+   "type": "image",
+   "stage": "all",
+   "purpose": "The narrator at rest: the first frame of the talking video",
+   "source": "assets/vid/narrator-v3.webm",
+   "derivation": "the video's first frame, with its transparency (ffmpeg)",
+   "verified": "visual inspection",
+   "width": 772,
+   "height": 672,
+   "note": "Shown until the video can play."
+  },
+  "narrator.sheet": {
+   "path": "assets/img/narrator-sheet.webp",
+   "type": "image",
+   "stage": "all",
+   "purpose": "The narrator drawn in 16 frames (4 × 4 of 373 × 560): rest, blink, smile, eight mouth shapes, wave, point, open palm, nod",
+   "source": "https://segment-6.vercel.app/assets/img/narrator-sheet2.webp (the project owner's Segment 6)",
+   "derivation": "copied unchanged",
+   "verified": "visual inspection",
+   "width": 1492,
+   "height": 2240,
+   "note": "Safari's narrator (it cannot show a transparent video)."
   },
   "bubble.slowly": {
    "path": "assets/img/bubble-slowly.png",

@@ -3,7 +3,7 @@
 import { h, button, once } from '../core/dom.js';
 import { S76, sanaTokens } from '../content/s76.js';
 import { newFind, findStep, newHint, hintStep } from '../core/machines.js';
-import { split, bubblePanel, narrate, feedback, continueButton, img, opening, closing } from '../ui/common.js';
+import { split, bubblePanel, narrate, feedback, continueButton, img, opening, closing, placeTop } from '../ui/common.js';
 import { PATH } from '../content/path.js';
 import { speakingTurn } from '../ui/speaking.js';
 import { createCall } from '../ui/call.js';
@@ -63,7 +63,8 @@ async function task1(ctx) {
 
   await opening(ctx, PATH['7.6'].opening); // the opening scene; then the phone rings
   await call.ring();
-  panel.append(h('p', { class: 'instruction' }, T.instruction));
+  const instruction = h('p', { class: 'instruction' }, T.instruction);
+  if (!placeTop(panel, instruction)) panel.append(instruction); // the instruction bar on top (Segment 5)
   await playCall();
   locked = false;
 
@@ -180,8 +181,9 @@ async function answerCard(ctx, k) {
           h('span', { class: 'idea-join', 'aria-hidden': 'true' }, '?'),
           h('p', { class: 'idea-card' }, card.ideas[1]))))));
   const panel = bubblePanel('speaking');
-  panel.append(taskLines(S76.task2.instruction)); // the question card: the instruction, then the typing box or the feedback
   right.append(panel);
+  const task = taskLines(S76.task2.instruction); // the instruction bar on top (Segment 5); the answer box has the typing box or the feedback
+  if (!placeTop(panel, task)) panel.append(task);
   await ctx.play(card.question);
   await speakingTurn(ctx, panel, {
     maxSec: CONFIG.micLongSec, ringSec: CONFIG.micLongSec,

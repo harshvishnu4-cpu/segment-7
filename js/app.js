@@ -30,12 +30,29 @@ const speech = new Speech(clock, flags);
 const app = document.getElementById('app');
 
 // ---------- shell (DESIGN.md: navy page frame, one rounded stage panel with the header inside it) ----------
-/** The stage header (LAYOUT-FORMATS B2): back, progress dots, stage icon and title; at the right the tools. */
-function topBar({ title, dots = null, mark = null, tools = null }) {
+/** The stage header (Segment 5): back, progress dots and title; at the right the tools and full screen. */
+function topBar({ title, dots = null, mark = null, tools = [] }) {
+  const back = h('a', { class: 'back-btn', href: '#/', 'aria-label': 'Back to the stages' }, icon('back'));
+  back.addEventListener('click', async (e) => { // back to the stages through the same navy screen (Segment 5)
+    if (flags.fast || e.metaKey || e.ctrlKey || e.shiftKey || coverIsUp()) return;
+    e.preventDefault();
+    runner?.leave();
+    await raiseCover(back, 'Segment 7', 'Asking a Stranger for Help');
+    location.hash = '#/';
+  });
   return h('header', { class: 'bar' },
-    h('a', { class: 'back-btn', href: '#/', 'aria-label': 'Back to the stages' }, icon('back')),
+    back,
     h('div', { class: 'bar-title' }, dots, mark, title),
-    tools ? h('div', { class: 'bar-tools' }, tools) : null);
+    h('div', { class: 'bar-tools' }, tools, fullScreenButton('round-btn fs-btn')));
+}
+/** Full screen on and off (Segment 5's button at the top right). */
+function fullScreenButton(cls) {
+  const b = h('button', { type: 'button', class: cls, 'aria-label': 'Full screen', title: 'Full screen' }, icon('fsIn', 'icon fs-in'), icon('fsOut', 'icon fs-out'));
+  b.addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  });
+  return b;
 }
 /** The stage's own picture, small, as the header's stage icon. */
 const stageMark = (id) => {
@@ -43,8 +60,90 @@ const stageMark = (id) => {
   if (!art) return null;
   return h('span', { class: 'stage-icon', 'aria-hidden': 'true' }, art.img ? img(art.img, '') : icon(art.icon));
 };
-/** The stage panel: header on top, the 16:9 stage frame under it. */
-const stagePanel = (header, ...inFrame) => h('div', { class: 'panel' }, header, h('div', { class: 'frame-box' }, h('div', { class: 'frame' }, inFrame)));
+/** The stage panel: header on top, the instruction bar under it (filled by placeTop in ui/common.js), then the content. */
+const stagePanel = (header, ...inFrame) => h('div', { class: 'panel' }, header, h('div', { class: 'instr', hidden: true, 'aria-live': 'polite' }), h('div', { class: 'frame-box' }, h('div', { class: 'frame' }, inFrame)));
+
+// ---------- sizes (Segment 5): the zoom for big screens, and the content fitted to its box ----------
+/** Segment 5's --uz: 1 up to 1.08 × 1280 × 720, then the smaller of width/1280 and height/720, at most 1.6. */
+function screenZoom() {
+  const z = Math.min(innerWidth / 1280, innerHeight / 720);
+  return z < 1.08 ? 1 : Math.min(1.6, Math.round(z * 100) / 100);
+}
+/** Boxes whose words must not be cut: when one runs over, the content is made a little smaller. */
+const FIT_BOXES = '.bubble-panel, .cards-screen, .pane-visual:has(> .mic-stage.inline, > .answer-col, > .sentence-card)';
+function overflowing(frame) {
+  return [...frame.querySelectorAll(`#stage ${FIT_BOXES.split(', ').join(', #stage ')}`)]
+    .some((el) => el.offsetParent && !el.hidden && el.scrollHeight > el.clientHeight + 2);
+}
+/**
+ * One unit of the content (--u) is 10.2 px × --z. --z starts from the box's size (Segment 5's content
+ * is 1020 × 537 at 1280 × 720, the instruction bar included) and steps down while words would be cut.
+ */
+function sizeStage() {
+  const uz = screenZoom();
+  document.documentElement.style.setProperty('--uz', String(uz));
+  const frame = app.querySelector('.panel .frame');
+  if (!frame) return;
+  if (matchMedia('(orientation: portrait)').matches) { frame.style.removeProperty('--z'); return; }
+  const instr = app.querySelector('.panel > .instr');
+  const extra = instr && !instr.hidden ? instr.getBoundingClientRect().height + 20 * uz : 0;
+  let z = Math.max(0.62, Math.min(1.6, frame.clientWidth / 1020, (frame.clientHeight + extra) / 537));
+  frame.style.setProperty('--z', z.toFixed(3));
+  for (let k = 0; k < 14 && z > 0.62 && overflowing(frame); k++) { z = Math.max(0.62, z - 0.04); frame.style.setProperty('--z', z.toFixed(3)); }
+}
+let sizeRaf = 0;
+const sizeLater = () => { cancelAnimationFrame(sizeRaf); sizeRaf = requestAnimationFrame(() => requestAnimationFrame(sizeStage)); };
+addEventListener('resize', sizeLater);
+document.fonts?.ready.then(sizeLater);
+new MutationObserver(sizeLater).observe(app, { childList: true, subtree: true });
+
+// ---------- motion (Segment 5): the parts of a new screen rise in, one after another, in reading order ----------
+/** Boxes and cards that rise in. A picture that carries on from the screen before (a story, a scene, a call, the chat) does not. */
+const RISE = '.split > .pane:not(:has(> .scene, > .story-layer, > .storyboard, > .call, > .chat, > .incoming)), .center-stage > .bubble-panel, .cards-screen > .flip-grid > .flip, .options > .card-option, .steps > .step, .ways > .way';
+function rise(els) {
+  if (motionOff(flags)) return;
+  [...new Set(els)].filter((e) => e.isConnected && e.getClientRects().length).slice(0, 16).forEach((e, k) =>
+    e.animate([{ opacity: 0, scale: '.96', filter: 'blur(4px)' }, { opacity: 1, scale: '1', filter: 'blur(0)' }], { duration: 700, delay: 80 + k * 70, easing: 'cubic-bezier(.28,.11,.32,1)', fill: 'backwards' }));
+}
+new MutationObserver((ms) => {
+  const els = [];
+  for (const m of ms) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1 || !n.closest('#stage')) continue;
+    if (n.matches(RISE)) els.push(n);
+    els.push(...n.querySelectorAll(RISE));
+  }
+  if (els.length) rise(els);
+}).observe(app, { childList: true, subtree: true });
+
+// ---------- the round buttons in the corners (Segment 5) ----------
+/** Sound on / off, at the bottom left on every screen: it silences the voices (nothing else changes). */
+const soundFab = h('button', { type: 'button', class: 'fab sound-fab', 'aria-pressed': 'false', 'aria-label': 'Sound on. Tap to turn it off', title: 'Sound on · tap to turn it off' },
+  icon('speaker', 'icon snd-on'), icon('soundOff', 'icon snd-off'));
+soundFab.addEventListener('click', () => {
+  const off = !media.muted;
+  media.setMuted(off);
+  soundFab.classList.toggle('off', off);
+  soundFab.setAttribute('aria-pressed', String(off));
+  soundFab.setAttribute('aria-label', off ? 'Sound off. Tap to turn it on' : 'Sound on. Tap to turn it off');
+  soundFab.title = off ? 'Sound off · tap to turn it on' : 'Sound on · tap to turn it off';
+});
+/** Back and next part of the stage, at the bottom right inside a stage. */
+const prevBtn = h('button', { type: 'button', class: 'pn-btn prev', 'aria-label': 'Back' }, icon('back'));
+const nextBtn = h('button', { type: 'button', class: 'pn-btn next', 'aria-label': 'Next' }, icon('back'));
+const partNav = h('div', { class: 'part-nav', hidden: true }, prevBtn, nextBtn);
+prevBtn.addEventListener('click', () => runner && runner.i > 0 && runner.run(runner.i - 1));
+nextBtn.addEventListener('click', () => { if (!runner) return; const k = runner.i + 1; runner.maxSeen = Math.max(runner.maxSeen, k); runner.run(k); });
+document.body.append(soundFab, partNav);
+function syncPartNav() {
+  const on = !!runner && app.dataset.view === 'stage';
+  partNav.hidden = !on;
+  if (!on) return;
+  const n = runner.impl.screens.length;
+  prevBtn.disabled = runner.i <= 0;
+  nextBtn.disabled = runner.i >= n - 1;
+  prevBtn.setAttribute('aria-label', prevBtn.disabled ? 'This is the first part' : `Back to part ${runner.i} of ${n}`);
+  nextBtn.setAttribute('aria-label', nextBtn.disabled ? 'This is the last part' : `On to part ${runner.i + 2} of ${n}`);
+}
 
 // ---------- overlays (a sheet over the stage frame, with one card) ----------
 const overlay = h('div', { class: 'overlay', hidden: true, role: 'dialog', 'aria-modal': 'true' });
@@ -98,20 +197,23 @@ class Runner {
     // Hint pill: only after a first wrong try (LAYOUT-FORMATS B2)
     this.hintBtn = h('button', { type: 'button', class: 'hint-pill', hidden: true, onclick: () => this.hintAction?.() }, img('swiftee.base', ''), h('span', {}, 'Hint'));
     this.main = h('main', { class: 'stage', id: 'stage', tabindex: '-1' });
-    // Feedback toast: top centre, over the header (LAYOUT-FORMATS Part E)
+    // Feedback sheet: across the bottom of the screen (Segment 5)
     this.toastBadge = h('span', { class: 'toast-badge', 'aria-hidden': 'true' });
     this.toastBody = h('div', { class: 'toast-body' });
     this.toastActions = h('div', { class: 'toast-actions' });
     this.toastEl = h('div', { class: 'toast', hidden: true, role: 'status' },
       h('span', { class: 'toast-bird', 'aria-hidden': 'true' }, img('swiftee.base', ''), this.toastBadge), this.toastBody, this.toastActions);
+    // as in Segment 5, Swiftee in the sheet gives the hint too (the Hint pill in the header is the same, for the keyboard)
+    this.toastEl.querySelector('.toast-bird').addEventListener('click', () => { if (!this.hintBtn.hidden) this.hintAction?.(); });
     const panel = stagePanel(
       topBar({
         dots: this.dots,
         mark: stageMark(this.def.id),
         title: h('h1', { class: 'place-name' }, this.def.title, this.def.practice ? h('span', { class: 'tag-practice' }, 'Practice') : null),
-        tools: [this.hintBtn, this.pauseBtn, this.listenBtn, this.timerRing],
+        tools: [this.hintBtn, this.pauseBtn, this.listenBtn],
       }),
       this.main);
+    panel.querySelector('.bar-tools').append(this.timerRing); // the timer last, after full screen
     panel.append(this.toastEl);
     clear(app).append(panel);
     this.renderTimer(this.countdown.limitMs); // the full time shows until the opening is over
@@ -169,20 +271,17 @@ class Runner {
     this.toastActions.replaceChildren();
     this.toastEl.hidden = false;
     this.fitToast();
-    app.querySelector('.bar')?.classList.add('toast-on'); // the dots, icon and title fade out while it shows
   }
-  /** As wide as the gap between the dots and the right-hand tools allows, centred (14 px clear, 280-760 px). */
+  /** The round buttons in the corners move up above the sheet while it shows. */
   fitToast() {
-    const bar = app.querySelector('.bar'), dots = this.dots.getBoundingClientRect(), tools = app.querySelector('.bar-tools')?.getBoundingClientRect(), panel = this.toastEl.parentElement.getBoundingClientRect();
-    if (!bar || !tools) return;
-    const centre = panel.left + panel.width / 2;
-    const half = Math.min(centre - (dots.right + 14), tools.left - 14 - centre);
-    this.toastEl.style.width = `${Math.max(280, Math.min(760, Math.round(half * 2)))}px`;
+    if (this.toastEl.hidden) return;
+    document.body.classList.add('sheet-on');
+    requestAnimationFrame(() => { if (!this.toastEl.hidden) document.body.style.setProperty('--sheet-lift', `${Math.max(0, Math.round(innerHeight - this.toastEl.getBoundingClientRect().top))}px`); });
   }
   hideToast() {
     this.toastEl.hidden = true;
     this.toastActions.replaceChildren();
-    app.querySelector('.bar')?.classList.remove('toast-on');
+    document.body.classList.remove('sheet-on');
   }
 
   /**
@@ -229,6 +328,9 @@ class Runner {
     this.main.dataset.screen = String(i + 1);
     delete this.main.dataset.opened; // the narrator's opening scene: once per visit to the first screen
     this.main.classList.remove('nar-talk');
+    const instr = this.main.closest('.panel')?.querySelector(':scope > .instr');
+    if (instr) { instr.replaceChildren(); instr.hidden = true; }
+    syncPartNav();
     placeChanged();
     this.main.scrollTop = 0;
     const ctx = {
@@ -239,6 +341,7 @@ class Runner {
       clipText: (id) => CLIPS[id]?.text || '',
       clipDuration: (id) => getManifest().audio?.[id]?.duration || 0,
       startTimer: () => { if (this.countdown.startedAt === null) this.countdown.start(); },
+      afterOpening: () => syncPartNav(),
       toast: {
         show: (content, tone) => { if (!ac.signal.aborted) this.showToast(content, tone); },
         hide: () => this.hideToast(),
@@ -310,6 +413,8 @@ class Runner {
     clock.resume();
     this.state = {}; // recordings held in memory are dropped
     runner = null;
+    syncPartNav();
+    this.hideToast();
   }
 }
 
@@ -379,7 +484,7 @@ function menu() {
       if (flags.fast || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       if (coverIsUp()) return;
-      await raiseCover(go, `Stage ${def.id}`, def.title);
+      await raiseCover(go, `Stage ${chosen + 1} of ${STAGES.length} · ${info.kind}`, def.title);
       location.hash = `#/stage/${def.id}`;
     });
     const art = h('span', { class: 'card-tile' }, info.art.img ? img(info.art.img, '', 'card-img') : icon(info.art.icon));
@@ -387,7 +492,7 @@ function menu() {
     card.dataset.stage = def.id;
     card.replaceChildren(
       h('div', { class: 'card-main' },
-        h('h2', { class: 'card-name' }, def.title),
+        h('h2', { class: `card-name${def.title.length > 22 ? ' long' : ''}` }, def.title),
         h('p', { class: 'card-about' }, info.about),
         h('ul', { class: 'card-facts' },
           h('li', {}, h('b', {}, String(info.count[0])), h('span', {}, info.count[1])),
@@ -409,18 +514,19 @@ function menu() {
   let birdAt = null;
   function place(fly) {
     const box = list.getBoundingClientRect();
-    const centre = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2 }; };
+    const zz = parseFloat(getComputedStyle(list.closest('.path')).zoom) || 1; // big screens: the screen is zoomed, its drawing is in unzoomed units
+    const centre = (el) => { const r = el.getBoundingClientRect(); return { x: (r.left - box.left + r.width / 2) / zz, y: (r.top - box.top + r.height / 2) / zz }; };
     const dots = stops.map((li) => centre(li.querySelector('.stop-dot')));
     const first = dots[0], last = dots[dots.length - 1], at = dots[chosen];
     rail.style.left = `${first.x}px`; rail.style.top = `${first.y}px`; rail.style.height = `${last.y - first.y}px`;
     // the hook: from just left of "Your 7 stages", out to the left, down, and back in to the dot
     const c = count.getBoundingClientRect();
     const no = stops[0].querySelector('.stop-no').getBoundingClientRect();
-    const sx = c.left - box.left - 10, sy = c.top - box.top + c.height / 2, ex = at.x - 16;
+    const sx = (c.left - box.left) / zz - 10, sy = (c.top - box.top + c.height / 2) / zz, ex = at.x - 16;
     // out to the left of the stage numbers, straight down, and back in to the dot, with round corners
     // (it comes in to Swiftee above the stage number, so the number stays readable)
-    const lx = no.left - box.left - 12, ey = at.y - 18, r = Math.max(4, Math.min(24, (ey - sy) / 2));
-    hook.setAttribute('width', String(box.width)); hook.setAttribute('height', String(box.height));
+    const lx = (no.left - box.left) / zz - 12, ey = at.y - 18, r = Math.max(4, Math.min(24, (ey - sy) / 2));
+    hook.setAttribute('width', String(box.width / zz)); hook.setAttribute('height', String(box.height / zz));
     const d = `M ${sx} ${sy} Q ${lx} ${sy} ${lx} ${sy + r} L ${lx} ${ey - r} Q ${lx} ${ey} ${ex} ${ey}`;
     if (fly && !motionOff(flags)) hookPath.style.d = `path("${d}")`; else { hookPath.style.transition = 'none'; hookPath.style.d = `path("${d}")`; void hookPath.getBoundingClientRect(); hookPath.style.transition = ''; }
     hookPath.setAttribute('d', d); // for browsers without the CSS d property
@@ -443,12 +549,12 @@ function menu() {
     chosen = i; chosenStage = STAGES[i].id;
     stops.forEach((li, k) => li.classList.toggle('chosen', k === i));
     renderCard();
-    if (moved) { card.classList.remove('arrive'); void card.offsetWidth; card.classList.add('arrive'); }
+    if (moved) rise(card.querySelectorAll('.card-name, .card-about, .card-facts > li, .card-actions, .card-art'));
     place(moved);
   }
 
   list.prepend(hook);
-  const panel = h('main', { class: 'panel path-panel' }, h('div', { class: 'path' }, h('div', { class: 'path-left' }, head, list, foot), h('div', { class: 'path-side' }, card)));
+  const panel = h('main', { class: 'panel path-panel' }, fullScreenButton('round-btn fs-btn fs-home'), h('div', { class: 'path' }, h('div', { class: 'path-left' }, head, list, foot), h('div', { class: 'path-side' }, card)));
   clear(app).append(panel);
   document.title = 'Segment 7: Asking a Stranger for Help';
   choose(chosen);
@@ -500,13 +606,14 @@ async function route() {
     liftCover();
     if (location.hash === '#/words') wordsView();
     else menu();
+    syncPartNav();
     placeChanged();
   }
 }
 
 /** Fetches the local pictures one by one in the background, so later screens appear complete at once. */
 function warmImages() {
-  const paths = Object.values(getManifest().images || {}).map((i) => i.path).filter(Boolean);
+  const paths = Object.values(getManifest().images || {}).filter((i) => i.type !== 'video').map((i) => i.path).filter(Boolean);
   let i = 0;
   const next = () => {
     if (i >= paths.length) return;

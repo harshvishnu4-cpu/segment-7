@@ -4,7 +4,8 @@
 .dev-menu button { font: inherit; color: inherit; cursor: pointer; }
 
 /* the hamburger: 44px, at the bottom left of the page (DESIGN.md: "jump menu, bottom-left") */
-.dev-menu-button { position: fixed; bottom: 18px; left: 18px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #E7E9EE, 0 6px 16px -6px rgba(14, 26, 64, .35); }
+body.sheet-on .dev-menu-button { translate: 0 calc(-1 * var(--sheet-lift, 0px)); } /* above the app's feedback sheet */
+.dev-menu-button { transition: translate .2s ease; position: fixed; bottom: 18px; left: 18px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #E7E9EE, 0 6px 16px -6px rgba(14, 26, 64, .35); }
 .dev-menu-button:hover { background: #F2F4F7; }
 .dev-menu-bars { display: grid; gap: 4px; width: 18px; }
 .dev-menu-bars i { display: block; height: 2px; border-radius: 2px; background: #0E1A40; transition: transform .16s ease, opacity .16s ease; }

@@ -4,7 +4,7 @@ import { h, button, icon, once } from '../core/dom.js';
 import { S77, sendEnabled, liveChecklist } from '../content/s77.js';
 import { newReply, replyStep } from '../core/machines.js';
 import { allOk } from '../core/checks.js';
-import { bubblePanel, narrate, checkList, feedback, continueButton, img, panelShown, opening } from '../ui/common.js';
+import { bubblePanel, narrate, checkList, feedback, continueButton, img, panelShown, opening, placeTop } from '../ui/common.js';
 import { PATH } from '../content/path.js';
 
 const bubble = (who, text) => h('li', { class: `msg ${who}` },
@@ -30,7 +30,8 @@ async function replyScreen(ctx, k) {
   const sendMsg = h('p', { class: 'send-msg', 'aria-live': 'polite' });
   const compose = h('div', { class: 'compose' }, h('div', { class: 'compose-row' }, box, send), h('ul', { class: 'live-list', 'aria-label': 'Checklist' }, circles), sendMsg);
   // The instruction is shown with the first reply only (review of 10 December 2026).
-  const task = h('div', { class: 'reply-task' }, ideas, k === 0 ? h('p', { class: 'instruction' }, S77.instruction) : null);
+  const instruction = k === 0 ? h('p', { class: 'instruction' }, S77.instruction) : null;
+  const task = h('div', { class: 'reply-task' }, ideas);
   const chat = h('section', { class: 'chat' },
     h('header', { class: 'chat-head' }, icon('back', 'chat-back'), h('span', { class: 'msg-avatar' }, img('sana.avatar', '')), h('span', { class: 'chat-name' }, S77.contact)),
     h('div', { class: 'chat-scroll' }, thread), compose);
@@ -38,6 +39,7 @@ async function replyScreen(ctx, k) {
   panel.classList.add('check-panel');
   panel.append(task); // the question card: the two ideas and (with the first reply) the instruction
   ctx.root.append(h('div', { class: 'split chat-layout' }, h('section', { class: 'pane pane-visual' }, chat), h('section', { class: 'pane pane-panel' }, panel)));
+  if (instruction && !placeTop(panel, instruction)) task.append(instruction); // the instruction bar on top (Segment 5)
   const scrollDown = () => { const s = chat.querySelector('.chat-scroll'); s.scrollTop = s.scrollHeight; };
 
   const refresh = () => {

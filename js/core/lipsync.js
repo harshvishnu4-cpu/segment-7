@@ -46,23 +46,11 @@ export function sentenceStarts(sentences, duration, cues) {
 }
 
 const asset = path => new URL(`../../${path}`, import.meta.url).href;
-let rigPromise;
-/**
- * Her picture with no mouth, the mouth atlas, the blink and the timing data. The atlas and blink
- * paths come from sprites.json (tools/build-narrator-motion.mjs); an older sprites.json without
- * them still works with the large atlas and no blink.
- */
-export function loadNarratorRig() {
-  if (!rigPromise) rigPromise = (async () => {
-    const json = async path => { const r=await fetch(asset(path)); if(!r.ok) throw new Error(`Missing narrator asset: ${path}`); return r.json(); };
-    const picture = async path => { const i=new Image(); i.src=asset(path); await i.decode(); return i; };
-    const [timings, sprites] = await Promise.all([json('assets/lipsync/narrator.json'), json('assets/lipsync/sprites.json')]);
-    const [base, atlas, blink] = await Promise.all([
-      picture('assets/img/narrator-rig-base.png'),
-      picture(sprites.atlas?.path || 'assets/img/narrator-mouths.png'),
-      sprites.blink ? picture(sprites.blink.path).catch(() => null) : null,
-    ]);
-    return {timings,sprites,base,atlas,blink};
-  })().catch(error => { rigPromise=null; throw error; });
-  return rigPromise;
+let timingPromise;
+/** The phonetic timing of every narrator clip (assets/lipsync/narrator.json, made with Rhubarb Lip Sync). */
+export function loadLipsync() {
+  if (!timingPromise) timingPromise = fetch(asset('assets/lipsync/narrator.json'))
+    .then(r => { if (!r.ok) throw new Error('Missing narrator timing: assets/lipsync/narrator.json'); return r.json(); })
+    .catch(error => { timingPromise = null; throw error; });
+  return timingPromise;
 }

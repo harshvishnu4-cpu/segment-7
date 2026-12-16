@@ -1,10 +1,10 @@
-// Pick one answer (LAYOUT-FORMATS type 2): three options with A/B/C letters, two tries.
-// First wrong: a hint, in the feedback toast, and the Hint pill in the header shows it again.
+// Pick one answer (Segment 5): the question in the instruction bar, tall option cards with A/B/C letters, two tries.
+// First wrong: a hint, in the feedback sheet, and the Hint pill in the header (or Swiftee in the sheet) shows it again.
 // Second wrong: the answer with the reason.
 import { h, button, icon } from '../core/dom.js';
 import { abortError } from '../core/clock.js';
 import { newHint, hintStep } from '../core/machines.js';
-import { feedback } from './common.js';
+import { feedback, placeTop } from './common.js';
 
 /**
  * cfg: question (shown above the cards) or label (only read out), help (the line under the question,
@@ -32,9 +32,10 @@ export function choiceTask(ctx, host, cfg) {
       return btn;
     });
     const group = h('div', { class: `options ${cfg.layout || ''}`, role: 'group', 'aria-label': cfg.question || cfg.label || 'Choose one' }, cards);
-    if (cfg.question) host.append(h('p', { class: 'question' }, cfg.question));
-    if (cfg.help !== false) host.append(h('p', { class: 'help-line' }, cfg.help || 'Tap one answer.'));
-    host.append(group);
+    const help = cfg.help !== false ? h('p', { class: 'help-line' }, cfg.help || 'Tap one answer.') : null;
+    host.append(help || '', group);
+    // the question goes in the instruction bar on top of the screen (Segment 5), or above the cards where there is none
+    if (cfg.question) { const q = h('p', { class: 'question' }, cfg.question); if (!placeTop(group, q)) (help || group).before(q); }
     // The feedback shows in the toast at the top of the screen (or under the cards where there is none).
     const say = (tone, ...nodes) => { msg.replaceChildren(...nodes); if (ctx.toast) ctx.toast.show(msg, tone); else if (!msg.isConnected) host.append(msg); };
     ctx.signal.addEventListener('abort', () => reject(abortError()), { once: true });
