@@ -11,7 +11,12 @@
     "build:images": "bash tools/build-images.sh",
     "build:audio": "node tools/build-audio.mjs",
     "build:manifest": "node tools/build-manifest.mjs",
-    "build:contact-sheet": "node tools/build-contact-sheet.mjs"
+    "build:contact-sheet": "node tools/build-contact-sheet.mjs",
+    "test:lipsync": "node tests/e2e/lipsync.mjs",
+    "build:lipsync": "node tools/build-lipsync.mjs",
+    "build:narrator": "node tools/build-narrator-sprites.mjs",
+    "build:narrator-motion": "node tools/build-narrator-motion.mjs",
+    "export:narrator": "node tools/export-narrator-preview.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.65.2"

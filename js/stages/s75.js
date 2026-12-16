@@ -2,7 +2,7 @@
 // 1 Part A delivery call (branching) · 2 checklist · 3 Part B charger · 4 Part C auto driver.
 import { h, icon } from '../core/dom.js';
 import { S75 } from '../content/s75.js';
-import { split, bubblePanel, narrate, narrateShown, feedback, continueButton, subtitleBar, img, panelShown, topOr, opening } from '../ui/common.js';
+import { split, bubblePanel, narrate, continueButton, subtitleBar, img, panelShown, opening, closing } from '../ui/common.js';
 import { PATH } from '../content/path.js';
 import { speakingTurn } from '../ui/speaking.js';
 import { choiceTask } from '../ui/choice.js';
@@ -153,9 +153,9 @@ async function partC(ctx) {
   await speakingTurn(ctx, panel, speakCfg(C));
   driver.querySelector('.q-bubble')?.remove();
   bar.set(C.speaker, ctx.subtitle(C.after));
-  panel.replaceChildren();
+  panelShown(ctx, panel, false); // his answer: the picture has the whole width
   await ctx.play(C.after);
-  await continueButton(ctx, panel, 'Continue', { after: narrateShown(ctx, panel, 's75.n.end').catch(() => {}) });
+  await closing(ctx, 's75.n.end'); // the narrator with her link line, then 'Continue'
 }
 
 export default {

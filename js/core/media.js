@@ -14,6 +14,7 @@ export class Media {
     this.audio = new Audio();
     this.audio.preload = 'auto';
     this.current = null; // { finish(reason) }
+    this.clipId = null; // semantic ID for audio-clock driven narrator mouth cues
     this.blobUrl = null;
     this.onLocked = null; // async () => void : ask the learner for a tap, then resolve
     this.log = []; // ids played, newest last (used by tests and for debugging)
@@ -27,6 +28,7 @@ export class Media {
   stop() {
     const cur = this.current;
     this.current = null;
+    this.clipId = null;
     this.audio.pause();
     globalThis.speechSynthesis?.cancel?.();
     if (this.blobUrl) { URL.revokeObjectURL(this.blobUrl); this.blobUrl = null; }
@@ -39,6 +41,7 @@ export class Media {
   async play(id, { signal } = {}) {
     if (signal?.aborted) throw abortError();
     this.stop();
+    this.clipId = id;
     this.log.push(id);
     const entry = audioEntry(id);
     const text = CLIPS[id]?.text || '';

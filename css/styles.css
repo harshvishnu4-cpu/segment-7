@@ -184,21 +184,61 @@ body > .overlay { position: fixed; z-index: 90; }
 /* the question card's text */
 .panel-title { margin-bottom: 2px; }
 .instruction, .question { font: 600 max(17px, calc(var(--u) * 1.89))/1.35 var(--font); letter-spacing: 0; color: var(--text); }
-.link-line { font: 500 max(17px, calc(var(--u) * 1.96))/1.4 var(--font); color: #333; text-wrap: pretty; }
-.center-stage > .bubble-panel > .link-line { text-align: center; text-wrap: balance; }
 .instruction.quiet { font: 500 max(14px, calc(var(--u) * 1.38))/1.35 var(--font); color: var(--muted); }
 .help-line, .help { font: 500 max(14px, calc(var(--u) * 1.38))/1.35 var(--font); color: var(--muted); }
 .situation { padding: max(8px, calc(var(--u) * .86)) max(13px, calc(var(--u) * 1.36)); border-radius: var(--r-small); background: var(--panel); font: 400 max(14px, calc(var(--u) * 1.5))/1.35 var(--font); color: var(--body); }
 
-/* the opening scene (LAYOUT-FORMATS F2): picture 1160 × 430, her words, the button */
-.opening { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.2); background: var(--panel); animation: fade .25s ease; }
-/* the screen under the opening is hidden, so that none of its shadows show round the edges */
-.stage:has(> .opening:not(.leaving)) > :not(.opening) { visibility: hidden; }
-.opening-pic { position: relative; width: 100%; height: 73.4cqh; flex: none; overflow: hidden; border-radius: 28px; background: #1A1F27; box-shadow: var(--shadow); }
+/* ================= the narrator (animated as in Segment 6: js/ui/narrator.js) ================= */
+/* Her picture whole (never cropped), her mouth and eyes drawn over it from the sprite sheet. She
+   steps in, breathes, and her head lifts a little on open sounds. */
+.narrator-figure { margin: 0; line-height: 0; pointer-events: none; animation: narr-in .5s ease-out backwards; }
+@keyframes narr-in { from { opacity: 0; transform: translateY(4%) scale(.97); } }
+.narrator-breathe, .narrator-bob { display: block; transform-origin: 50% 100%; }
+.narrator-breathe { animation: narr-breathe 3.2s ease-in-out infinite; }
+@keyframes narr-breathe { 50% { transform: scaleY(1.008); } }
+.narrator-figure.calm, .narrator-figure.calm .narrator-breathe { animation: none; }
+.narrator-rig { position: relative; display: block; }
+.narrator-rig > img { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 14px rgba(62, 44, 120, .18)); }
+.narrator-mouth, .narrator-blink { position: absolute; display: block; pointer-events: none; background-repeat: no-repeat; }
+.narrator-blink { visibility: hidden; }
+.narrator-figure:is([data-blink='half'], [data-blink='closed']) .narrator-blink { visibility: visible; }
+
+/* Her two scenes cover the content area; the screen under them is hidden, so that none of its
+   shadows show round the edges. She stands big on the left on the panel's bottom edge (--below:
+   from the content area down to that edge, set by script), her hand stopping short of the right side. */
+.opening, .closing { position: absolute; inset: 0; z-index: 30; background: var(--panel); animation: fade .25s ease; --go-space: calc(var(--u) * 6.23); }
+.stage:has(> .opening:not(.leaving)) > :not(.opening), .stage:has(> .closing) > :not(.closing) { visibility: hidden; }
+.opening > .narrator-figure, .closing > .narrator-figure { position: absolute; z-index: 2; left: -1cqw; bottom: calc(-1 * var(--below, 0px)); width: 38.5cqw;
+  transition: opacity .45s ease, transform .55s cubic-bezier(.4, 0, .2, 1); }
+
+/* The opening (Segment 6): the picture sits small on the right in a white frame with her words
+   under it; when she has finished she steps away, the picture grows to the full width
+   (LAYOUT-FORMATS F2) and Start comes up under it. The picture is shown whole: what it does not fill
+   is a blurred copy of it. */
+.opening-pic { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--go-space)); margin: 0; overflow: hidden; border-radius: 28px; background: #1A1F27;
+  box-shadow: var(--shadow); transform-origin: 100% 0; transition: transform 1s cubic-bezier(.2, .8, .2, 1), box-shadow .6s ease; }
+.opening.nar-on .opening-pic { transform: translateY(19%) scale(.6); box-shadow: 0 0 0 calc(var(--u) * 1.45) #fff, 0 40px 80px -40px rgba(14, 26, 64, .45); }
 .opening-pic::before { content: ''; position: absolute; inset: -8%; background: var(--pic, none) center / cover no-repeat; filter: blur(16px) brightness(.62) saturate(.85); }
 .opening-img { position: relative; width: 100%; height: 100%; object-fit: contain; }
-.opening-caption { width: min(100%, calc(var(--u) * 86.2)); min-height: calc(var(--u) * 2.6); color: #333; text-align: center; text-wrap: balance; font: 500 max(16px, calc(var(--u) * 1.96))/1.35 var(--font); }
-.opening-go { flex: none; min-width: calc(var(--u) * 19.7); margin-top: auto; }
+.opening-caption { position: absolute; left: 41%; right: 1%; top: calc((100% - var(--go-space)) * .79 + var(--u) * 1.9); color: var(--text); text-align: center; text-wrap: balance;
+  font: 600 max(16px, calc(var(--u) * 1.9))/1.4 var(--font); transition: opacity .2s ease; }
+.opening-go { position: absolute; left: 50%; bottom: 0; min-width: calc(var(--u) * 19.7); translate: -50% 0; transition: opacity .35s ease .55s, translate .35s ease .55s; }
+.opening.nar-on .opening-go { opacity: 0; translate: -50% 8px; pointer-events: none; transition: none; }
+.opening.grow > .narrator-figure { opacity: 0; transform: translateX(-25%) scale(.92); }
+.opening.grow .opening-caption { opacity: 0; }
+.opening.calm *, .closing.calm * { transition: none !important; }
+
+/* The end of a stage: she is on the left again, her link line in a card beside her */
+.closing-card { position: absolute; left: 41cqw; right: 0; top: 50%; translate: 0 -50%; display: grid; gap: calc(var(--u) * 2.4); padding: max(20px, calc(var(--u) * 3.6)) max(20px, calc(var(--u) * 4));
+  border-radius: 28px; background: #fff; box-shadow: var(--teaching); animation: rise .45s ease-out .2s backwards; }
+.closing-line { font: 600 max(18px, calc(var(--u) * 2.3))/1.4 var(--font); letter-spacing: -.005em; color: var(--text); text-wrap: pretty; }
+.closing-card > .row.end { justify-content: flex-end; }
+.closing.calm .closing-card { animation: none; }
+
+/* While she speaks inside a stage (Segment 6): only her voice, and the card she is talking about
+   gets a soft blue ring. The screen around it is not dimmed or blurred. */
+.nar-focus { position: relative; z-index: 8; box-shadow: 0 0 0 max(3px, calc(var(--u) * .35)) rgba(53, 87, 197, .55), var(--soft-lift) !important; transition: box-shadow .25s ease; }
+.center-stage:has(.nar-focus) { z-index: 8; }
 
 /* ================= feedback ================= */
 .checks { display: grid; gap: max(5px, calc(var(--u) * .6)); }
@@ -780,7 +820,17 @@ span.word { cursor: default; }
   /* the two cards stack: the question card first, then what the learner reads */
   .split { grid-template-columns: 100%; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'q' 'v'; row-gap: 10px; overflow: auto; }
   .split:has(> .pane-panel > .bubble-panel[hidden]) { grid-template-rows: minmax(0, 1fr); grid-template-areas: 'v'; }
-  .opening-pic { height: auto; aspect-ratio: 16 / 9; }
+  /* the opening and the end: the picture and her words (or her link line) on top; she stands at
+     the bottom left on the panel's edge, and Start comes up beside her. She stays when it does. */
+  .opening, .closing { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  .opening > .narrator-figure, .closing > .narrator-figure { left: -2cqw; width: min(76cqw, calc(46cqh * 1122 / 1402)); }
+  .opening-pic, .opening.nar-on .opening-pic { position: relative; flex: none; height: auto; aspect-ratio: 16 / 9; transform: none; box-shadow: var(--shadow); }
+  .opening-caption { position: static; }
+  .opening-go { left: auto; right: 0; z-index: 3; translate: 0 0; }
+  .opening.nar-on .opening-go { translate: 0 8px; }
+  .opening.grow > .narrator-figure { opacity: 1; transform: none; }
+  .opening.grow .opening-caption { opacity: 1; }
+  .closing-card { position: relative; left: auto; translate: none; top: auto; }
   /* a picture card keeps its shape from the width: no minimum height, which would make it wider than the screen */
   .video-layout > .pane-visual, .pane-visual:has(> .scene) { aspect-ratio: 16 / 9; min-height: 0; }
   .split:has(> .pane-panel > .bubble-panel[hidden]) > .pane-visual { aspect-ratio: auto; }

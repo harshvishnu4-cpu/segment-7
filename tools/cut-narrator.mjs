@@ -10,7 +10,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SRC = join(ROOT, 'assets/source/narrator.png'), OUT = join(ROOT, 'assets/img/narrator.png');
+const SRC = process.argv[2] || join(ROOT, 'assets/source/narrator.png'), OUT = process.argv[3] || join(ROOT, 'assets/img/narrator.png');
 const tmp = mkdtempSync(join(tmpdir(), 'narrator-'));
 const ff = (...a) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...a]);
 const [W, H] = String(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', SRC])).trim().split(',').map(Number);

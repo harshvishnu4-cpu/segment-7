@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Narrator · lip sync preview</title>
+<link rel="stylesheet" href="css/styles.css">
+<style>
+html,body{height:auto;min-height:100%;overflow:auto}body{margin:0;background:#edf1e9;color:#233b35;font-family:system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:32px;display:grid;grid-template-columns:minmax(260px,1fr) minmax(280px,1fr);gap:36px;align-items:center}.portrait{container-type:inline-size;min-width:0}.portrait .narrator-figure{width:min(100%,calc(78vh*1122/1402));margin:auto}h1{font-size:clamp(28px,4vw,46px);line-height:1.08;letter-spacing:-.04em;margin:12px 0 20px}p{line-height:1.65}label{display:block;font-size:13px;font-weight:650;margin:24px 0 8px}select,audio{width:100%;margin-bottom:18px}select,button{padding:12px;border:1px solid #bccac0;border-radius:10px;background:white;color:inherit;font:inherit}button{cursor:pointer}small{color:#53685c}.caption{min-height:90px}.poses{display:flex;flex-wrap:wrap;gap:6px;margin:24px 0}.poses button{padding:7px 10px;font-size:13px}.poses button[aria-pressed=true]{background:#233b35;color:white}a{color:inherit}@media(max-width:650px){main{padding:20px;grid-template-columns:1fr;gap:4px}.portrait .narrator-figure{width:min(100%,calc(40vh*1122/1402))}.portrait{order:0}.caption{min-height:0}h1{font-size:30px}}
+</style></head>
+<body><main><div class="portrait" id="portrait"></div><section><small>SEGMENT 7 · NARRATOR PREVIEW</small><h1>A voice.<br>Nine mouth shapes.</h1><p>Sprite animation synchronized to the narration audio.</p><label for="clips">Narration clip</label><select id="clips"></select><div id="player"></div><p class="caption" id="caption"></p><div class="poses" aria-label="Inspect mouth shapes"></div><button id="follow">Follow audio</button><p><small id="status" role="status">Loading narrator…</small></p><p><a href="index.html">Open Segment 7 →</a></p></section></main>
+<script type="module">
+import {loadManifest} from './js/core/assets.js';
+import {CLIPS} from './js/content/clips.js';
+import {narratorFigure} from './js/ui/narrator.js';
+import {MOUTH_SHAPES,loadNarratorRig} from './js/core/lipsync.js';
+await loadManifest();
+const audio=new Audio();audio.controls=true;audio.preload='auto';document.querySelector('#player').append(audio);
+const media={audio,current:{kind:'audio'},clipId:null};
+const ctx={media,signal:new AbortController().signal};
+const figure=narratorFigure(ctx);document.querySelector('#portrait').append(figure);
+const select=document.querySelector('#clips'),caption=document.querySelector('#caption'),status=document.querySelector('#status');
+for(const [id,c] of Object.entries(CLIPS))if(c.who==='narrator'){const o=document.createElement('option');o.value=id;o.textContent=id+' — '+c.text.slice(0,46)+'…';select.append(o)}
+function choose(){audio.pause();media.clipId=select.value;audio.src=`assets/audio/${select.value}.mp3`;caption.textContent=CLIPS[select.value].text;follow();}
+let override=null, rig;
+function follow(){override=null;const m=figure.querySelector('.narrator-mouth');if(m)m.style.backgroundPosition='100% 100%';figure.dataset.mouth='X';document.querySelectorAll('.poses button').forEach(b=>b.setAttribute('aria-pressed','false'));}
+for(const shape of MOUTH_SHAPES){const b=document.createElement('button');b.textContent=shape==='X'?'Rest':shape;b.setAttribute('aria-pressed','false');b.onclick=()=>{audio.pause();override=shape;document.querySelectorAll('.poses button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))};document.querySelector('.poses').append(b)}
+document.querySelector('#follow').onclick=follow;
+audio.addEventListener('play',follow);select.onchange=choose;select.value='s71.n.intro';choose();
+try{rig=await loadNarratorRig();status.textContent='Ready · press play to hear the narrator.'}catch{status.textContent='Could not load the sprite assets. The still image is available.'}
+function inspect(){if(override){const m=figure.querySelector('.narrator-mouth'),i=MOUTH_SHAPES.indexOf(override);if(m){m.style.backgroundPosition=`${i%3*50}% ${Math.floor(i/3)*50}%`;figure.dataset.mouth=override}}status.textContent=rig?`${audio.paused?'Paused':'Playing'} · mouth ${figure.dataset.mouth||'X'} · ${audio.currentTime.toFixed(2)} s`:status.textContent;requestAnimationFrame(inspect)}inspect();
+window.narratorPreview={audio,media,figure};
+</script></body></html>

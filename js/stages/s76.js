@@ -3,7 +3,7 @@
 import { h, button, once } from '../core/dom.js';
 import { S76, sanaTokens } from '../content/s76.js';
 import { newFind, findStep, newHint, hintStep } from '../core/machines.js';
-import { split, bubblePanel, narrate, narrateShown, feedback, continueButton, img, opening } from '../ui/common.js';
+import { split, bubblePanel, narrate, feedback, continueButton, img, opening, closing } from '../ui/common.js';
 import { PATH } from '../content/path.js';
 import { speakingTurn } from '../ui/speaking.js';
 import { createCall } from '../ui/call.js';
@@ -202,10 +202,11 @@ async function endOfCall(ctx) {
   left.append(call.el);
   call.connect();
   const panel = bubblePanel('plain');
+  panel.hidden = true; // the call has the whole width
   right.append(panel);
   await call.say(S76.end.sana);
   call.end();
-  await continueButton(ctx, panel, 'Continue', { after: narrateShown(ctx, panel, S76.end.narrator).catch(() => {}) });
+  await closing(ctx, S76.end.narrator); // the narrator with her link line, then 'Continue'
 }
 
 export default {

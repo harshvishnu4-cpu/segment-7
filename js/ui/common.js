@@ -3,6 +3,8 @@ import { h, clear, button, icon, once } from '../core/dom.js';
 import { img, cssUrl } from '../core/assets.js';
 import { subtitleFor } from '../content/clips.js';
 import { gsap, motionOff } from '../core/motion.js';
+import { narratorFigure } from './narrator.js';
+import { loadNarratorRig, sentenceStarts } from '../core/lipsync.js';
 
 /**
  * The two-card screen of LAYOUT-FORMATS.md (grid G1): the question card on the left (445 of 1160)
@@ -64,51 +66,93 @@ export function feedback(text, tone = 'note') {
 }
 
 /**
- * The narrator inside a stage: only her voice (LAYOUT-FORMATS shows no narrator figure). Her long
- * lines are audio only unless the specification lists the line as a subtitle.
+ * The narrator's scenes (the opening and the end of a stage) are laid out as in Segment 6: she stands
+ * big on the left, on the bottom edge of the panel, so the edge of her picture is never seen. The
+ * gap between the content area and the panel's edge depends on the window, so it is measured.
  */
-export async function narrate(ctx, clipId) {
-  await ctx.play(clipId);
+function standOnPanel(ctx, layer) {
+  const panel = layer.closest('.panel'), frame = layer.closest('.frame');
+  if (!panel || !frame) return;
+  const ro = new ResizeObserver(() => fit());
+  const fit = () => {
+    if (!layer.isConnected) { ro.disconnect(); return; }
+    const below = panel.getBoundingClientRect().bottom - frame.getBoundingClientRect().bottom;
+    layer.style.setProperty('--below', `${Math.max(0, Math.round(below))}px`);
+  };
+  fit();
+  ro.observe(panel); ro.observe(frame);
+  ctx.signal.addEventListener('abort', () => ro.disconnect(), { once: true });
+}
+
+/** Her words under the picture follow her voice, one sentence at a time, by the audio's clock. */
+function followVoice(ctx, caption, sentences, clip, layer) {
+  if (sentences.length < 2) return;
+  let starts = null, shown = 0;
+  const duration = ctx.clipDuration?.(clip) || 0;
+  loadNarratorRig().then(({ timings }) => { starts = sentenceStarts(sentences, duration, timings.clips[clip]?.mouthCues); })
+    .catch(() => { starts = sentenceStarts(sentences, duration, null); });
+  const tick = () => {
+    if (!layer.isConnected || ctx.signal.aborted || !layer.classList.contains('nar-on')) return;
+    const m = ctx.media;
+    if (starts && duration && m.clipId === clip && m.current?.kind === 'audio') {
+      let k = 0;
+      while (k + 1 < starts.length && m.audio.currentTime >= starts[k + 1] - 0.05) k++;
+      if (k !== shown) { shown = k; caption.textContent = sentences[k]; }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 /**
- * The narrator's link line at the end of a stage. With no narrator figure on screen, the card
- * would otherwise be empty, so her words are shown on it while she says them.
+ * The narrator inside a stage (teaching cards, the 7.1 run), as in Segment 6: only her voice, and
+ * the part she is talking about gets a soft blue ring (`focus`, or else the card that holds the words
+ * being read). The screen around it is not dimmed or blurred.
  */
-export function narrateShown(ctx, host, clipId) {
-  const text = subtitleFor(clipId) || ctx.clipText?.(clipId) || '';
-  if (text) host.append(h('p', { class: 'link-line' }, text));
-  return narrate(ctx, clipId);
+export async function narrate(ctx, clipId, { focus = null } = {}) {
+  const root = ctx.root;
+  const target = focus
+    || root.querySelector(':scope > .center-stage > .bubble-panel')
+    || root.querySelector(':scope > .split > .pane-panel:has(> .bubble-panel:not([hidden]))')
+    || root.querySelector(':scope > .split > .pane-visual');
+  root.classList.add('nar-talk');
+  target?.classList.add('nar-focus');
+  const off = () => { root.classList.remove('nar-talk'); target?.classList.remove('nar-focus'); };
+  ctx.signal.addEventListener('abort', off, { once: true });
+  try {
+    await ctx.play(clipId);
+  } finally {
+    off();
+  }
 }
 
 /**
- * The opening scene at the start of every stage (LAYOUT-FORMATS F2): the stage picture across the
- * content area, her words under it, sentence by sentence as she says them, and a button. The
- * stage's timer starts when the learner presses the button. Resolves after the press.
+ * The opening scene at the start of every stage, as in Segment 6: the narrator stands big on the
+ * left and speaks; the stage picture sits on the right in a white frame, with her words under it,
+ * sentence by sentence as she says them. When she has finished she steps away, the picture grows to
+ * the full width (LAYOUT-FORMATS F2: the picture across the content area, the button under it) and
+ * Start comes up. The stage's timer starts on Start. Resolves after the press.
  */
 export async function opening(ctx, { image, alt = '', clip, label = 'Start', whole = false }) {
   const text = subtitleFor(clip) || ctx.clipText?.(clip) || '';
   const sentences = text.match(/[^.!?]+[.!?]+[’”']?/g)?.map((t) => t.trim()) || [text];
-  const caption = h('p', { class: 'opening-caption', 'aria-live': 'polite' });
+  const caption = h('p', { class: 'opening-caption', 'aria-live': 'polite' }, sentences[0]);
   const go = button(label, 'btn primary opening-go');
   const pic = img(image, alt, 'opening-img');
-  const layer = h('div', { class: 'opening' },
-    h('figure', { class: 'opening-pic', style: `--pic:${cssUrl(image)}` }, pic), caption, go);
+  const figure = narratorFigure(ctx);
+  const layer = h('div', { class: 'opening nar-on' }, figure, h('figure', { class: 'opening-pic', style: `--pic:${cssUrl(image)}` }, pic), caption, go);
+  const calm = motionOff(ctx.flags);
+  if (calm) layer.classList.add('calm');
   ctx.root.append(layer);
-  go.disabled = !ctx.flags.fast;
-  const dur = ctx.clipDuration?.(clip) || 0;
-  const total = sentences.reduce((n, t) => n + t.length, 0) || 1;
-  const voice = ctx.play(clip).catch(() => {});
-  // her words follow her voice: each sentence is shown for its share of the clip
-  (async () => {
-    for (const t of sentences) {
-      caption.textContent = t;
-      if (!dur || ctx.flags.fast) continue;
-      await ctx.wait(Math.max(900, dur * 1000 * (t.length / total))).catch(() => {});
-      if (!layer.isConnected) return;
-    }
-  })();
-  voice.then(() => { go.disabled = false; caption.textContent = sentences[sentences.length - 1]; go.focus({ preventScroll: true }); });
+  standOnPanel(ctx, layer);
+  go.disabled = true;
+  followVoice(ctx, caption, sentences, clip, layer);
+  await ctx.play(clip).catch(() => {});
+  await ctx.wait(300); // a breath after her last word
+  // she steps away, the picture grows, and Start comes up
+  layer.classList.replace('nar-on', 'grow');
+  go.disabled = false;
+  go.focus({ preventScroll: true });
   await once(go, 'click', ctx.signal);
   ctx.media.stop();
   ctx.startTimer?.();
@@ -119,6 +163,27 @@ export async function opening(ctx, { image, alt = '', clip, label = 'Start', who
   if (motionOff(ctx.flags)) { layer.remove(); return; }
   gsap.to(layer, { opacity: 0, duration: 0.3, ease: 'power1.out', onComplete: () => layer.remove() });
   layer.inert = true;
+}
+
+/**
+ * The end of a stage: the narrator on the left again, with her link line to the next stage in a
+ * card beside her, and Continue once she has said it.
+ */
+export async function closing(ctx, clipId, label = 'Continue') {
+  const text = subtitleFor(clipId) || ctx.clipText?.(clipId) || '';
+  const go = button(label, 'btn primary');
+  const figure = narratorFigure(ctx);
+  const card = h('div', { class: 'closing-card' }, h('p', { class: 'closing-line' }, text), h('div', { class: 'row end' }, go));
+  const layer = h('div', { class: 'closing' }, figure, card);
+  if (motionOff(ctx.flags)) layer.classList.add('calm');
+  ctx.root.append(layer);
+  standOnPanel(ctx, layer);
+  go.disabled = true;
+  await ctx.play(clipId).catch(() => {});
+  go.disabled = false;
+  go.focus({ preventScroll: true });
+  await once(go, 'click', ctx.signal);
+  ctx.media.stop();
 }
 
 /** Shows or hides the question card of a two-card screen. Resolves at once. */

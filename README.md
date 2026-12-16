@@ -64,8 +64,11 @@ The browser scenarios cover: the stages screen (seven open stages; Swiftee on th
 the green line, the card's description; choosing another stage moves them); the header (one
 row inside the stage panel in the order of `LAYOUT-FORMATS.md`, the Hint pill hidden until a
 wrong try, no controls left in the stage frame, Listen plays the last line again, the timer
-ring fills once the opening is over); the opening scene of every stage (the picture shown
-whole, her words under it, Start only when she has finished, the timer still until then); the
+ring fills once the opening is over); the opening scene of every stage (the narrator
+and the picture both shown whole, her words under it, Start only when she has finished, the
+timer still until then; her mouth following the clip's timing by the audio clock, resting when
+paused; when she has finished, the picture growing to the full width and Start coming up); the
+narrator again at the end of 7.1, 7.3 and 7.6 with her link line, on the panel's edge; the
 question card on the left and the feedback in the toast at the top; 7.1 (three coached turns, teaching card, four uncoached
 turns with deferred checks, one retry; first and second silence); 7.2 (fast audio plays once,
 Skip still unlocks the slow audio, hint rule); 7.3 (six gaps, teaching card after Call A,
@@ -269,7 +272,7 @@ js/content/                    curriculum data per stage: copy, accepted answers
 js/content/clips.js            every spoken line, with speaker and style
 js/content/path.js             the stages screen: each stage's description, activity word, count and picture
 js/stages/                     the screen flow of each stage
-assets/source/                 the 27 Drive pictures and the narrator picture (no longer shown), untouched
+assets/source/                 the 27 Drive pictures and the narrator picture, untouched
 assets/img/                    pictures derived from them (resized, cropped)
 assets/audio/                  development text-to-speech clips
 assets/manifest.json           semantic ID → local file, for every picture and clip
@@ -342,14 +345,14 @@ where `LAYOUT-FORMATS.md` says nothing):
 | The opening picture with Ananya placed on it, and a "Look at the room list" button | The stage's own picture, and "Start" | Segment 7's pictures already show the people; the button's words are Segment 6's |
 | In G1 the question card has a picture under the question | The question card holds the question and answers; the picture is in the visual card | Segment 7's tasks are about the picture, call, map or chat, which need the larger card; and the mic stands on the picture at the owner's request |
 | No "Practice" tag | A small Practice tag after the title on 7.2 to 7.7 | The specification requires the tag |
-| No narrator figure; her words under the opening picture | No narrator figure. Her words are shown under the opening picture, sentence by sentence as she says them, and on the card while she says the link line at the end of a stage. Inside a stage, only her voice | The specification keeps her long lines audio only, but with no figure on screen the end cards would be empty; the guide shows the opening caption |
+| No narrator figure; her words under the opening picture | As in Segment 6: the narrator, lip-synced and blinking, stands big on the left of the opening scene with the stage picture small beside her and her words under it; when she has finished the picture grows to the guide's full width and Start comes up. At the end of each stage she is there again, with her link line in a card beside her and Continue. Inside a stage, her voice, with the highlight | The project owner asked for her back on 14 December 2026 ("the narrator plays the vital role") and for Segment 6's narrator placement and animation on 15 December. Her words are shown in the opening (as the guide shows them) and with her link line; her other long lines stay audio only, as the specification says |
 | "Next question" in the toast; 3 tries on some question types | The specification's own buttons ("Next", "Continue", "Try again") and its own rule: a hint after the first wrong answer, then the answer | Learner-facing words and try rules come from the specification |
 | Stage colours given for Segment 6 | Seven colours chosen for Segment 7's stages (`colour` in `js/content/path.js`) | None were given for this segment |
 | Learning screens in one teaching card | The 7.4 word cards are a grid of cards on the panel, not inside one white card | The cards are white themselves; a white card around them would hide their edges |
 | Progress saved only through the platform (`SAA.saveState`); no browser storage | Progress in this browser's local storage, with the reset link | The specification asks for local storage and a local reset; `saa-bridge.js` is not on this computer |
 | Platform packaging (`saa-bridge.js`, `activity_event`, module ZIP) | Not done | Not part of this request; listed under "Unresolved issues" |
 | No server calls | The optional speech check | Added earlier at the project owner's request; off without a key |
-| Narrator as a transparent, lip-synced video; Kokoro `hf_alpha` voice (`DESIGN.md`) | The development text-to-speech clips | Neither was supplied |
+| Narrator as a transparent, lip-synced video; Kokoro `hf_alpha` voice (`DESIGN.md`) | Her picture with a lip-synced mouth sprite and blinks (as Segment 6's drawn narrator does); the development text-to-speech clips | No video of this narrator pose or Kokoro voice was supplied |
 | Animated Swiftee files, several moods (`DESIGN.md`) | Two still Swiftee pictures from the project owner's set: standing (stages screen, Hint pill, toast) and wings up while it flies | The animated files are not on this computer |
 | A 3D icon for each stage | Each stage's own artwork where it has some (the raised hand from 7.1, the "Again" bubble from 7.2, the corridor word card for 7.4, the joining-words picture for 7.6), shown whole. 7.3, 7.5 and 7.7 get the app's phone, speech-bubble and send icons | No stage icons were supplied for Segment 7 |
 | A short description on the stage card | Sentences taken word for word from the stage's opening narrator line (a unit test checks this) | The specification has no separate description |
@@ -361,20 +364,57 @@ The launch cover and all entrances are skipped with `?fast=1` and when the devic
 reduced motion. Glowing words keep a steady tint when motion is reduced, so a hint that says
 "look at the glowing words" still points at something.
 
-### The opening scene
+### The narrator
 
-The first screen of each stage (LAYOUT-FORMATS F2): the stage picture across the content area
-(1160 × 430 at 1280 × 720, 28 px corners), her opening line under it (22.78 px), one sentence at a
-time as she says it, and a Start button. Start can be pressed when she has finished; the stage
-timer starts then. Pause freezes her and the timer. In 7.2 and 7.3 the opening is a screen of its
-own, and the next screen fades in over it; in the other stages it lies over the first task and
-fades away. Opening a stage at a later screen skips it.
+The narrator picture (`assets/source/narrator.png`) was supplied by the project owner on
+7 December 2026. It is shown whole, never cropped. `tools/cut-narrator.mjs` makes its flat
+lilac background transparent, so she stands on the screen itself. `LAYOUT-FORMATS.md` has no
+narrator figure; the project owner asked for her back on 14 December 2026, and on 15 December
+asked for her placement and animation to follow Segment 6 (segment-6.vercel.app).
 
-The narrator picture (`assets/source/narrator.png`, supplied on 7 December 2026) is no longer
-shown, since the guide has no narrator figure. The file and `tools/cut-narrator.mjs` are kept.
+**How she moves** (`js/ui/narrator.js`):
 
-The fades are done with GSAP 3.15, stored locally in `js/vendor/gsap.min.js`. They are skipped
-with `?fast=1` and when the device asks for reduced motion.
+- **Lip sync.** Her mouth comes from the owner's sprite sheet of nine mouth shapes
+  (`assets/source/narrator-rig/`, see `assets/lipsync/README.md`), drawn over her picture with the
+  mouth painted out. Which shape shows is read from each clip's sound-by-sound timing
+  (`assets/lipsync/narrator.json`, made with Rhubarb Lip Sync from the recordings and their text)
+  at the audio's own clock. So pausing rests her mouth, and seeking or replaying stays in step.
+  A narrator line with no timing data (the device voice, or a clip added later without rebuilding
+  the cues) gets a soft talking pattern instead. While another speaker talks she stays still.
+- **Blinks** every 3 to 5 seconds, half closed, closed and half closed again in 0.2 s, preferably
+  when her lips are together, now and then twice. The closed eyes are made from her own eyes
+  (`tools/build-narrator-motion.mjs`): the eye area is filled with her skin and her own line work
+  is pressed flat into a lid line. Segment 6's closed-eye drawing was tried first and did not fit
+  this picture.
+- **Breathing** (a very slow rise and fall), and her head lifts a little on open sounds.
+- She **steps in** when her scene opens. With `?fast=1` or reduced motion there is no breathing,
+  no head movement and no fades; with `?fast=1` there are no blinks either, so test pictures are
+  steady.
+- The mouth shapes are kept at her picture's own scale (`assets/img/narrator-mouths-1x.png`),
+  because the large sheet shrunk ten times in the browser looked jagged.
+
+**Where she stands** (as in Segment 6):
+
+- **Opening scene** (the first screen of each stage): she stands big on the left, on the bottom
+  edge of the panel (the gap under the content area is measured, so the cut edge of her picture is
+  never seen). The stage picture sits small on the right in a white frame, with her opening line
+  under it, one sentence at a time. Each sentence starts at the pause in her voice nearest to where
+  it should start. When she has finished she steps away, the picture grows to the full width
+  (LAYOUT-FORMATS F2, 28 px corners, shown whole) and Start comes up under it; the stage timer
+  starts on Start. Pause freezes her and the timer. In 7.2 and 7.3 the opening is a screen of its
+  own, and the next screen fades in over it; in the other stages it lies over the first task and
+  fades away. Opening a stage at a later screen skips it.
+- **End of a stage** (7.1, 7.2, 7.3, 7.5 and 7.6): she stands on the left again, with her link
+  line to the next stage in a white card beside her, and Continue once she has said it. Segment 6
+  has no such scene (it shows a "Stage done" pop-up); it stays because the owner asked for her
+  back for this reason. 7.7 ends on its own end card, as before.
+- **Inside a stage** (teaching cards, the 7.1 run): only her voice, and the card she is talking
+  about gets a soft blue ring. As on the current Segment 6, the rest of the screen is no longer
+  dimmed or blurred.
+- **On a phone** the picture and her words (or her link line) come first; she stands at the
+  bottom left on the panel's edge, and Start comes up beside her. She does not step away there.
+
+The fades are done with CSS and GSAP 3.15, stored locally in `js/vendor/gsap.min.js`.
 
 ### Picture changes
 
@@ -628,8 +668,12 @@ the instruction for that turn, using the same vocabulary. These lines live next 
   versions are the same voice sped up, and the scooter horn in 7.3 Call C is synthesised.
 - The 7.1 video is a storyboard of five stills. There are no stills of Meera pointing, so the
   two-shot still is held during her lines.
-- The narrator is not on screen (the layout guide has no narrator figure); only her voice and,
-  in the opening scene and the end-of-stage lines, her words.
+- The narrator's body is one still picture: only her mouth and eyes move, and she breathes. She
+  has none of the hand gestures of Segment 6's talking video, which is drawn in a different pose
+  (hands together). Gestures would need more drawings of this pose.
+- The lip sync was checked frame by frame against the timing data, not by people watching and
+  listening. The mouth shapes are stylised; Rhubarb's automatic timing can be off for a single
+  sound.
 - The layout guides are written for Segment 6. Its platform section (the `saa-bridge.js`
   messaging, `activity_event` completion, packaging as a module ZIP, no browser storage) was
   not applied; the module still keeps progress in the browser and has its own stages screen.

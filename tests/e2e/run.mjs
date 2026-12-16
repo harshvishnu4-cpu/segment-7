@@ -59,6 +59,23 @@ async function startOpening(page, timeout = 60000) {
   await page.waitForFunction(() => !document.querySelector('.opening .opening-go')?.disabled, null, { timeout });
   await go.click();
 }
+/**
+ * The narrator on screen: her picture loaded and shown whole (not cropped, not stretched), inside the
+ * panel and standing on its bottom edge (as in Segment 6), with her mouth sprite on her face.
+ */
+async function narratorShown(page, scope) {
+  await page.waitForSelector(`${scope} .narrator-figure[data-lipsync="ready"]`, { timeout: 8000 });
+  await page.waitForTimeout(600); // she has stepped in
+  return page.locator(`${scope} .narrator-figure img`).evaluate(async (i) => {
+    await i.decode().catch(() => {});
+    const b = i.getBoundingClientRect(), f = i.closest('.panel').getBoundingClientRect();
+    const m = i.parentElement.querySelector('.narrator-mouth')?.getBoundingClientRect();
+    return { loaded: i.naturalWidth > 0, whole: Math.abs(b.width / b.height - i.naturalWidth / i.naturalHeight) < 0.01,
+      inside: b.left >= f.left - 1 && b.right <= f.right + 1 && b.top >= f.top - 1,
+      onEdge: Math.abs(b.bottom - f.bottom) < 4,
+      mouth: !!m && m.left > b.left + b.width * 0.35 && m.right < b.right - b.width * 0.35 && m.top > b.top + b.height * 0.2 && m.bottom < b.top + b.height * 0.4 };
+  });
+}
 async function done(page, id) {
   await page.waitForSelector('.stop');
   expect(await page.locator(`.stop[data-stage="${id}"].done`).count() === 1, `${id} should be marked done on the learning path`);
@@ -147,8 +164,10 @@ await step('7.1: three coached turns, teaching card, four uncoached turns with d
   expect(await p.locator('.result-row button').count() === 0, 'only one turn can be redone');
   await click(p, '▶ Hear your run'); await p.waitForTimeout(400);
   await click(p, 'Continue');
-  await p.waitForSelector('.link-line');
-  expect((await text(p, '.link-line')).length > 10, 'the narrator\'s link line is shown on the card while she says it');
+  await p.waitForSelector('.closing .narrator-figure img');
+  const end71 = await narratorShown(p, '.closing');
+  expect(end71.loaded && end71.whole && end71.inside && end71.onEdge && end71.mouth && (await text(p, '.closing-line')).length > 10, 'the end of the stage: the narrator, whole, on the panel edge, beside her link line: ' + JSON.stringify(end71));
+  await shot(p, '7.1-closing.png');
   await click(p, 'Continue'); // after the narrator's link line
   await done(p, '7.1');
   await finish(s);
@@ -250,8 +269,9 @@ await step('7.2: fast audio once (no replay), skip still unlocks slow, hint rule
 await step('7.3: six gaps across three calls, teaching card after Call A, optional call replay', async () => {
   const s = await enter(browser, '7.3'); const p = s.page;
   expect(await p.locator('.dot').count() === 6, '6 logical screens');
-  const open73 = await p.evaluate(() => ({ pic: !!document.querySelector('.opening .opening-img'), words: document.querySelector('.opening-caption')?.textContent || '', narrator: !!document.querySelector('.narrator') }));
-  expect(open73.pic && open73.words.length > 5 && !open73.narrator, 'the opening scene: the stage picture and her words, no narrator figure: ' + JSON.stringify(open73));
+  // (with ?fast=1 her line ends at once and she steps away: her placement is checked at normal speed in the pause test)
+  const open73 = await p.evaluate(() => ({ pic: !!document.querySelector('.opening .opening-img'), words: document.querySelector('.opening-caption')?.textContent || '', narrator: !!document.querySelector('.opening .narrator-figure img') }));
+  expect(open73.pic && open73.words.length > 5 && open73.narrator, 'the opening scene: the narrator, the stage picture and her words: ' + JSON.stringify(open73));
   await startOpening(p);
   let gaps = 0;
   const gap = async (callKey, g, textToSay, expected) => {
@@ -285,6 +305,8 @@ await step('7.3: six gaps across three calls, teaching card after Call A, option
   await shot(p, '7.3-callC-gap.png');
   await gap('C', 1);
   await click(p, 'Continue');
+  await p.waitForSelector('.closing .narrator-figure');
+  await click(p, 'Continue'); // after the narrator's link line
   expect(gaps === 6, 'six gaps in total');
   await done(p, '7.3');
   await finish(s);
@@ -470,7 +492,8 @@ await step('7.6: find 4 joining words (hint, then reveal), tag each occurrence o
   }
   await waitScreen(p, 6);
   await btn(p, 'Continue').waitFor();
-  expect((await text(p, '.subtitles')).includes('I am so happy for you!'), 'Sana\'s last line as a subtitle');
+  expect((await p.locator('.subtitles').first().textContent()).includes('I am so happy for you!'), 'Sana\'s last line as a subtitle');
+  expect(await p.locator('.closing .narrator-figure').count() === 1, 'then the narrator with her link line');
   await click(p, 'Continue');
   await done(p, '7.6');
   await finish(s);
@@ -573,15 +596,32 @@ await step('expiry: 7.7 keeps the replies already sent and lets the learner go o
 await step('pause: real audio and the timer freeze; only Paused / Resume / Back; Resume continues without replaying', async () => {
   const s = await enter(browser, '7.2', '/?speech=typed'); const p = s.page;
   await p.waitForFunction(() => { const a = window.__seg7.media.audio; return !a.paused && a.currentTime > 0.6; }, null, { timeout: 15000 });
-  // the opening scene (LAYOUT-FORMATS F2): the stage picture, whole; her words under it; no narrator figure
+  // the opening scene: the narrator on the left; the stage picture, whole, with her words under it
   const op = await p.evaluate(async () => {
     const i = document.querySelector('.opening .opening-img'); await i.decode().catch(() => {});
     const pic = document.querySelector('.opening-pic').getBoundingClientRect(), frame = document.querySelector('.frame').getBoundingClientRect();
     return { loaded: i.naturalWidth > 0, whole: getComputedStyle(i).objectFit === 'contain',
       inside: pic.top >= frame.top - 1 && pic.bottom <= frame.bottom + 1 && pic.left >= frame.left - 1 && pic.right <= frame.right + 1,
-      words: document.querySelector('.opening-caption').textContent, locked: document.querySelector('.opening-go').disabled, narrator: document.querySelectorAll('.narrator').length };
+      words: document.querySelector('.opening-caption').textContent, locked: document.querySelector('.opening-go').disabled };
   });
-  expect(op.loaded && op.whole && op.inside && !op.narrator, 'the stage picture is shown whole inside the frame, with no narrator figure: ' + JSON.stringify(op));
+  const fig = await narratorShown(p, '.opening');
+  expect(op.loaded && op.whole && op.inside, 'the stage picture is shown whole inside the frame: ' + JSON.stringify(op));
+  expect(fig.loaded && fig.whole && fig.inside && fig.onEdge && fig.mouth, 'the narrator stands beside it on the panel edge, whole, not cropped, her mouth sprite on her face: ' + JSON.stringify(fig));
+  // lip sync: her mouth shape is the one the clip's timing gives for where the audio is now
+  const sync = await p.evaluate(async () => {
+    const timings = await (await fetch('/assets/lipsync/narrator.json')).json();
+    const cues = timings.clips['s72.n.intro'].mouthCues, f = document.querySelector('.opening .narrator-figure'), a = window.__seg7.media.audio;
+    const at = (t) => cues.find((c) => t >= c.start && t < c.end)?.value || 'X';
+    const out = [];
+    for (let k = 0; k < 40; k++) {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const t = a.currentTime, shown = f.dataset.mouth;
+      out.push({ shown, ok: [t - 0.04, t, t + 0.04].some((x) => at(x) === shown) });
+    }
+    return { matched: out.filter((o) => o.ok).length, shapes: [...new Set(out.map((o) => o.shown))].length, speaking: f.dataset.speaking };
+  });
+  expect(sync.matched >= 37 && sync.shapes >= 3 && sync.speaking === 'true', 'her mouth follows the clip’s timing by the audio clock: ' + JSON.stringify(sync));
+  await shot(p, '7.2-opening-narrator.png');
   expect(op.words.length > 5 && op.locked, 'her words are under the picture, and Start waits until she has finished: ' + JSON.stringify(op));
   expect((await text(p, '.bar .place-name')).includes('Ask Before You Guess'), 'the stage title is in the header');
   const full = await text(p, '.timer');
@@ -594,11 +634,23 @@ await step('pause: real audio and the timer freeze; only Paused / Resume / Back;
   await p.waitForTimeout(2300);
   const t1 = await p.evaluate(() => ({ t: window.__seg7.media.audio.currentTime, paused: window.__seg7.media.audio.paused, timer: document.querySelector('.timer').textContent }));
   expect(t0.paused && t1.paused && Math.abs(t1.t - t0.t) < 0.05, 'audio frozen while paused');
+  const rest = await p.evaluate(() => { const f = document.querySelector('.opening .narrator-figure'); return { mouth: f.dataset.mouth, speaking: f.dataset.speaking }; });
+  expect(rest.mouth === 'X' && rest.speaking === 'false', 'paused: her mouth rests: ' + JSON.stringify(rest));
   expect(t0.timer === full && t1.timer === full, 'the timer does not run during the opening scene: ' + JSON.stringify([full, t0.timer, t1.timer]));
   await click(p, 'Resume');
   await p.waitForFunction((from) => { const a = window.__seg7.media.audio; return !a.paused && a.currentTime > from + 0.3; }, t1.t);
   expect((await p.evaluate(() => window.__seg7.media.log)).filter((x) => x === 's72.n.intro').length === 1, 'resume does not replay the line');
   await p.waitForFunction(() => !document.querySelector('.opening-go')?.disabled, null, { timeout: 40000 }); // she has finished
+  await p.waitForTimeout(1300); // she steps away and the picture grows (1 s)
+  const grown = await p.evaluate(() => {
+    const pic = document.querySelector('.opening-pic').getBoundingClientRect(), frame = document.querySelector('.frame').getBoundingClientRect();
+    const go = document.querySelector('.opening-go'), fig = document.querySelector('.opening .narrator-figure');
+    return { grow: document.querySelector('.opening').classList.contains('grow'), width: Math.round(pic.width - frame.width), left: Math.round(pic.left - frame.left),
+      startShown: getComputedStyle(go).opacity === '1', goneNarrator: getComputedStyle(fig).opacity === '0', mouth: fig.dataset.mouth };
+  });
+  expect(grown.grow && Math.abs(grown.width) <= 1 && Math.abs(grown.left) <= 1 && grown.startShown && grown.goneNarrator && grown.mouth === 'X',
+    'when she has finished she steps away, the picture grows to the full width and Start comes up: ' + JSON.stringify(grown));
+  await shot(p, '7.2-opening-grown.png');
   // Change of screen: the old screen stays underneath while the new one fades in, so the frame
   // is never left showing its dark background between two pictures.
   const gap = await p.evaluate(() => new Promise((resolve) => {

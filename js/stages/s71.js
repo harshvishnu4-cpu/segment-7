@@ -2,7 +2,7 @@
 // 1-3 guided video stops · 4 teaching card · 5 full four-turn run with deferred checks + bridge.
 import { h, button, firstClick } from '../core/dom.js';
 import { S71 } from '../content/s71.js';
-import { split, bubblePanel, narrate, narrateShown, checkList, feedback, stepList, continueButton, quote, panelShown, opening } from '../ui/common.js';
+import { split, bubblePanel, narrate, checkList, feedback, stepList, continueButton, quote, panelShown, opening, closing } from '../ui/common.js';
 import { PATH } from '../content/path.js';
 import { speakingTurn } from '../ui/speaking.js';
 import { createStoryboard } from '../ui/storyboard.js';
@@ -121,9 +121,8 @@ async function fullRun(ctx) {
     await takeTurn(Number(key.replace('retry', '')));
   }
 
-  // End: the narrator on screen with the link line to 7.2, then 'Continue'.
-  panel.replaceChildren(heading);
-  await continueButton(ctx, panel, 'Continue', { after: narrateShown(ctx, panel, 's71.n.end').catch(() => {}) });
+  // End: the narrator with her link line to 7.2, then 'Continue'.
+  await closing(ctx, 's71.n.end');
 }
 
 export default {

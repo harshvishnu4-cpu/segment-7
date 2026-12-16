@@ -1,0 +1,44 @@
+{
+  "width": 1122,
+  "height": 1402,
+  "cell": {
+    "width": 576,
+    "height": 384
+  },
+  "columns": 3,
+  "rows": 3,
+  "shapes": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "X"
+  ],
+  "placement": {
+    "x": 479,
+    "y": 376,
+    "width": 192,
+    "height": 128
+  },
+  "source": "Built-in image generation; packed from generated raster mouth art.",
+  "atlas": {
+    "path": "assets/img/narrator-mouths-1x.png",
+    "width": 576,
+    "height": 384
+  },
+  "blink": {
+    "path": "assets/img/narrator-blink.png",
+    "x": 441,
+    "y": 278,
+    "width": 233,
+    "height": 72,
+    "frames": [
+      "half",
+      "closed"
+    ]
+  }
+}

@@ -2,7 +2,7 @@
 // 1 intro · 2 Call A gap 1 · 3 Call A gap 2 · 4 teaching card · 5 Call B · 6 Call C + bridge.
 import { h, button, once, firstClick } from '../core/dom.js';
 import { S73 } from '../content/s73.js';
-import { split, bubblePanel, narrate, feedback, stepList, continueButton, learnerLine, img, panelShown, opening } from '../ui/common.js';
+import { split, bubblePanel, narrate, feedback, stepList, continueButton, learnerLine, panelShown, opening, closing } from '../ui/common.js';
 import { PATH } from '../content/path.js';
 import { speakingTurn } from '../ui/speaking.js';
 import { createCall } from '../ui/call.js';
@@ -60,13 +60,9 @@ async function afterCall(ctx, c, call, panel, turns, { bridge = null } = {}) {
       await call.say(c.lines[2]);
     } catch { /* aborted */ } finally { busy = false; listen.disabled = false; }
   });
-  if (bridge) { // end of the stage: the narrator on screen with the link line, then 'Continue'
-    next.disabled = true;
-    await narrate(ctx, bridge).catch(() => {});
-    next.disabled = false;
-  }
   await once(next, 'click', ctx.signal);
   ctx.media.stop();
+  if (bridge) await closing(ctx, bridge); // end of the stage: the narrator with her link line, then 'Continue'
 }
 
 async function wholeCall(ctx, key, opts) {

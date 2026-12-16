@@ -2,7 +2,7 @@
 // 1 intro · 2 Scene A ask · 3 Scene A answer · 4 teaching card · 5 Scenes B, C, D (ask + answer each).
 import { h, button, icon, once } from '../core/dom.js';
 import { S72 } from '../content/s72.js';
-import { split, bubblePanel, narrate, narrateShown, feedback, continueButton, img, cssUrl, quote, opening } from '../ui/common.js';
+import { split, bubblePanel, narrate, feedback, continueButton, img, cssUrl, quote, opening, closing } from '../ui/common.js';
 import { PATH } from '../content/path.js';
 import { speakingTurn } from '../ui/speaking.js';
 import { choiceTask } from '../ui/choice.js';
@@ -95,10 +95,8 @@ export default {
         const outcome = await ask(ctx, key);
         await answer(ctx, key, outcome);
       }
-      // End of the stage: narrator link line, then Continue
-      const card = bubblePanel('plain');
-      ctx.root.replaceChildren(h('div', { class: 'center-stage' }, card));
-      await continueButton(ctx, card, 'Continue', { after: narrateShown(ctx, card, 's72.n.end').catch(() => {}) });
+      // End of the stage: the narrator with her link line, then Continue
+      await closing(ctx, 's72.n.end');
     },
   ],
   /** A lapse restarts that scene only. */
